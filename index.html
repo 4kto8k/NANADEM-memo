@@ -697,16 +697,26 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   body.land #stage .blinds { grid-area: bl; }
   body.land #stage .blinds .k { display: none; }
   body.land #stage .blinds .v { font-size: clamp(30px, 16vh, 96px); line-height: 1.02; }
-  body.land #stage .count { grid-area: ct; align-self: center; font-size: clamp(64px, 38vh, 260px); line-height: 1.1; overflow: visible; }
+  body.land #stage .count { grid-area: ct; align-self: center; font-size: max(56px, min(38vh, calc(33vw - 50px), 260px)); line-height: 1.1; overflow: visible; }
   body.land #stage .bar { grid-area: bar; }
   body.land #stage .t-ctrl { grid-area: ctrl; }
   body.land #stage .t-adj { grid-area: adj; gap: 5px; }
   body.land #stage .t-adj button { padding: 0; font-size: 13px; }
   body.land #stage .t-ctrl .btn-main, body.land #stage .t-ctrl .btn-side { padding: 9px 6px; font-size: 15px; }
   body.land #stage .t-info .pill, body.land #stage .t-info .t-next { padding: 3px 9px; font-size: 12px; }
-  body.land #stage .cnt-badge { padding: 0 10px 1px; border-radius: 11px; }
-  body.land #stage .cnt-badge .n { font-size: clamp(18px, 6.6vh, 30px); }
-  body.land #stage .cnt-badge .t { font-size: 12px; }
+  /* 생존 인원: 시계 오른쪽 칸, 시계 숫자 높이 (태블릿은 아래 body.tablet 에서 더 크게) */
+  body.land #stage .timer { --sw: 25.5vw; }
+  body.land #stage #timer .t-top, body.land #stage #ttimer .t-top { display: contents; }
+  body.land #stage .lv-chip { grid-area: top; justify-self: start; align-self: center; }
+  body.land #stage .timer:has(.cnt-badge:not([hidden])) .count { padding-right: calc(var(--sw) + 14px); }
+  body.land #stage .cnt-badge {
+    grid-area: ct; justify-self: end; align-self: center; width: var(--sw); height: 31vh; box-sizing: border-box;
+    display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 6px; row-gap: 0;
+    padding: 4px 10px; border-radius: 14px;
+  }
+  body.land #stage .cnt-badge .t:first-child { grid-column: 1 / 3; justify-self: center; font-size: 4vh; }
+  body.land #stage .cnt-badge .n { font-size: 20vh; line-height: 0.95; }
+  body.land #stage .cnt-badge .n + .t { align-self: end; font-size: 7vh; padding-bottom: 1vh; }
   body.land #stage .game-row { grid-area: game; border-top: 0; padding-top: 0; font-size: 12px; align-self: center; }
   body.land #stage .btn-end { padding: 5px 10px; }
 
