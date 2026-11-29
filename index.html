@@ -1633,10 +1633,11 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   /* ---------- 탈락 등수 입력 → 블라인드 업 / 레벨 시간 단축 ---------- */
   function outEffect(rank) {
     const t = T();
-    if (!state.start || state.end || t.applied[rank] || rank === 1) return null;   // 1등은 탈락이 아님
+    if (!state.start || state.end || rank === 1) return null;   // 1등은 탈락이 아님
     const target = rank >= 1 && rank <= SEATS ? outMinFor(rank) : 0;
     const newDur = target > 0 ? Math.min(n0(t.dur), target) : n0(t.dur);
-    const up = outOrder(rank) === 1 && t.idx < last();
+    /* 첫 탈락 블라인드 업은 한 번만. 단, 잘못 탈락 → 되돌리기 → ◀ 이전으로 내렸으면(지금 레벨 < 올렸던 레벨) 다시 올림 */
+    const up = outOrder(rank) === 1 && t.idx < last() && !(t.upAt != null && t.idx >= t.upAt);
     if (!up && newDur === n0(t.dur)) return null;
     return { rank, up, newDur, oldDur: n0(t.dur) };
   }
@@ -1661,6 +1662,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         t.applied[eff.rank] = true;
         if (eff.newDur !== eff.oldDur) setDuration(eff.newDur);
         if (eff.up) {
+          t.upAt = t.idx + 1;
           setLevel(t.idx + 1);
           levelUpSound(); flash();
           bigAnnounce(lv(t.idx), levelNo(t.idx), lv(t.idx).brk ? 0 : curLen() / 60000);
@@ -1958,7 +1960,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     openModal({
       title: `${esc(name)} 탈락 되돌리기`,
       body: `<p class="big">${r}등 탈락을 취소하고 자리로 돌아가요.</p>
-        <p>${later ? `그 뒤에 탈락한 ${later}명은 등수가 하나씩 밀려요(예: ${r - 1}등 → ${r}등). ` : ""}${won ? "1등도 다시 비워지고 게임이 이어져요. " : ""}블라인드·레벨 시간은 바뀌지 않아요.</p>`,
+        <p>${later ? `그 뒤에 탈락한 ${later}명은 등수가 하나씩 밀려요(예: ${r - 1}등 → ${r}등). ` : ""}${won ? "1등도 다시 비워지고 게임이 이어져요. " : ""}블라인드·레벨 시간은 바뀌지 않아요. (◀ 이전으로 블라인드를 내렸다면 다음 탈락 때 다시 올릴지 물어봐요)</p>`,
       ok: "되돌리기", no: "취소",
       onOk: () => {
         state.seats.forEach((x, k) => {
