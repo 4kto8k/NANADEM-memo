@@ -140,6 +140,7 @@ h1 .suit { font-size: 24px; }
   transform: translateY(-110%); transition: transform .2s;
 }
 .mini.show { transform: none; }
+body.land .mini { display: none; }   /* 가로 전체화면에선 큰 시계가 이미 보임 */
 .mini .lv-chip { font-size: 12px; padding: 2px 9px; }
 .mini .mb { font-weight: 900; font-variant-numeric: tabular-nums; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini .mc { font-family: var(--num); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -287,6 +288,7 @@ details.struct[open] summary::after { content: "접기"; }
 .t-info .t-next { border: 1px solid var(--line); background: var(--well); padding: 3px 10px; font-size: 13px; text-align: center; }
 .t-info .t-next b { font-size: 15px; }
 .t-info .t-next:empty { display: none; }
+.t-info .t-next.soon { background: var(--gold); border-color: var(--gold); }   /* 레벨 끝 30초: 주황 알약 유지 */
 .pill {
   font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px;
   background: var(--well); border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
@@ -1162,6 +1164,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   }
   let state = load(KEY, blankState);
   state.timer = Object.assign(blankTimer(), state.timer || {});
+  /* 업데이트 전에 저장된 진행 중 게임: 첫 탈락 블라인드 업이 이미 됐으면 지금 레벨을 기준으로 (되돌리기 뒤 두 번 올리지 않게) */
+  if (state.timer.upAt == null && Object.keys(state.timer.applied || {}).length) state.timer.upAt = state.timer.idx;
   let struct = load(STRUCT_KEY, defaultStruct);
   if (!Array.isArray(struct.levels) || !struct.levels.length) struct = defaultStruct();
   struct.outMin = Object.assign(defaultStruct().outMin, struct.outMin || {});
