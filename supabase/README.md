@@ -1,6 +1,6 @@
 # 랭킹 저장소 (Supabase)
 
-- 프로젝트: NoMoreHalliGalli (`vzbjcrdfgcdsnoppcbxn`), 표 이름은 모두 `holdem_`으로 시작
+- 프로젝트: nana-series (`zvqkzljqnsfxknvhhafr`, 조직 BIM 1 TEAM, 서울) — 2026-11-30 NoMoreHalliGalli에서 이사, 표 이름은 모두 `holdem_`으로 시작
 - `holdem_games`: 게임 1판 (날짜, 테이블, 시작/종료 시간)
 - `holdem_results`: 그 게임의 사람별 결과 (자리, 이름, 등수, 미션, 뽑기, 당일총점)
 - `holdem_secret`: 딜러 비밀번호 해시 (외부에서 읽을 수 없음)
