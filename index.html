@@ -2335,7 +2335,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const s = state.seats[i], no = i + 1, nm = s.name.trim() || `${no}번 자리`;
     const m = gameMonth(), items = boardOf(m), size = items ? items.length : 12;
     const on = new Set(missionNums(s.mission).filter((n) => n <= size));
-    const sum = () => on.size ? `✓ ${on.size}개 달성 → 뽑기 ${on.size}회` : "아직 달성한 미션이 없어요";
+    /* 뽑기 횟수: 미션 하나에 1번, 이름에 "뽑기 2장"·"뽑기 2회" 같은 말이 있으면 그 수만큼 */
+    const draws = (k) => { const mm = items && String(items[k - 1]).match(/뽑기\s*(\d+)\s*(?:장|회|번|개)/); return mm ? Math.max(1, +mm[1]) : 1; };
+    const sum = () => on.size ? `✓ ${on.size}개 달성 → 뽑기 ${[...on].reduce((t, k) => t + draws(k), 0)}회` : "아직 달성한 미션이 없어요";
     const apply = () => { s.mission = [...on].sort((a, b) => a - b).join(","); renderMissionCell(i); refresh(); save(); };
     const tiles = Array.from({ length: size }, (_, k) => k + 1).map((k) =>
       `<button type="button" data-mk="${k}" class="${on.has(k) ? "on" : ""}" aria-pressed="${on.has(k)}"><i>${k}</i>${items ? esc(items[k - 1]) : `미션 ${k}`}</button>`).join("");
