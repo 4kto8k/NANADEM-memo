@@ -181,6 +181,41 @@ body.land .mini { display: none; }   /* 가로 전체화면에선 큰 시계가 
 .seat input::placeholder { color: var(--faint); font-size: 14px; }
 .in-name { grid-area: name; }
 .in-mission { grid-area: mission; }
+/* 미션 칸: 누르면 이번 달 미션판에서 달성한 것 체크 → 번호 동그라미 */
+.seat button.in-mission {
+  width: 100%; min-width: 0; box-sizing: border-box; background: var(--well); border: 1px solid var(--line); border-radius: 10px;
+  padding: 4px 6px; font: inherit; color: var(--chalk); display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; cursor: pointer;
+}
+.seat button.in-mission:focus-visible { border-color: var(--green); outline: 0; }
+.in-mission .ph { color: var(--faint); font-size: 14px; }
+.in-mission .mt { font-size: 15px; }
+.in-mission .mc { min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-size: 13px; font-weight: 800; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+.mboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.mboard > * { position: relative; min-height: 70px; padding: 18px 4px 6px; box-sizing: border-box; border-radius: 12px; border: 1px solid var(--line); background: var(--well); color: var(--chalk); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; display: grid; place-items: center; text-align: center; }
+.mboard > * i { position: absolute; top: 4px; left: 7px; font-style: normal; font-size: 11px; color: var(--muted); font-weight: 800; }
+.mboard button { cursor: pointer; }
+.mboard button.on { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+.mboard button.on i { color: var(--gold-ink); }
+.mboard button.on::after { content: "✓"; position: absolute; top: 3px; right: 7px; font-size: 14px; font-weight: 900; }
+.mboard.mview > * { min-height: 58px; font-weight: 600; }
+.mhint { font-size: 13px; color: var(--muted); margin: 0; }
+.mhint b { color: var(--chalk); }
+.msum { font-size: 15px; font-weight: 800; color: var(--gold); margin: 2px 0 0; }
+.msum.none { color: var(--muted); font-weight: 600; }
+.mseg { display: flex; gap: 6px; }
+.mseg button { flex: 1; font: inherit; font-weight: 800; padding: 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--well); color: var(--chalk); }
+.mseg button.on { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+#meText { width: 100%; box-sizing: border-box; min-height: 220px; font: inherit; font-size: 15px; line-height: 1.6; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--well); color: var(--chalk); resize: vertical; }
+#meCnt.bad { color: var(--red); }
+.mission-btn { width: 100%; }
+/* 폰 가로: 미션판을 한 화면에 (12개면 4칸×3줄, 설명 숨김) */
+@media (orientation: landscape) and (max-height: 560px) {
+  .mboard.pick { grid-template-columns: repeat(var(--mcols, 3), 1fr); gap: 5px; }
+  .mboard.pick > * { min-height: 44px; padding: 13px 4px 3px; font-size: 12px; }
+  .mboard.pick > * i { top: 2px; font-size: 10px; }
+  .mboard.pick button.on::after { top: 1px; font-size: 12px; }
+  .mhint.mp-hint { display: none; }
+}
 .rank-cell { grid-area: rank; position: relative; display: grid; }
 .bust-btn {
   position: absolute; inset: 0; border: 1px solid #6b3532; background: var(--well); color: var(--red);
@@ -858,13 +893,15 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
 
   <section class="board" aria-label="자리별 기록">
     <div class="board-head cols">
-      <span>자리</span><span>이름<br>미션번호</span><span>등수<br>뽑기점수</span><span>당일<br>총점</span>
+      <span>자리</span><span>이름<br>미션</span><span>등수<br>뽑기점수</span><span>당일<br>총점</span>
     </div>
     <div id="seats"></div>
   </section>
   <button class="btn-line seat-draw" id="seatDraw" type="button" hidden>🎲 자리 랜덤 뽑기 <small>(4번 딜러는 그대로)</small></button>
 
   <div id="sheetBusted"></div>
+
+  <button class="btn-line mission-btn" id="missionBtn" type="button">📋 미션판</button>
 
   <div class="rule">
     <b>당일총점</b> = 참가 기본 1점 + 등수 보너스(1등 +4, 2등 +2, 3·4등 +1) + 딜러(4번 자리) +0.5 + 뽑기점수
@@ -1884,7 +1921,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         <div class="num" title="눌러서 리바인 횟수 바꾸기">${no}${no === DEALER_SEAT ? "<small>딜러</small>" : ""}<em class="rbc" hidden></em></div>
         <input class="in-name" id="n${i}" placeholder="이름" list="players" autocomplete="off" aria-label="${no}번 이름">
         <div class="rank-cell"><input class="in-rank" id="r${i}" placeholder="등수" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${no}번 등수"><button type="button" class="bust-btn" id="b${i}" hidden>탈락</button></div>
-        <input class="in-mission" id="m${i}" placeholder="미션번호" autocomplete="off" aria-label="${no}번 미션번호">
+        <button type="button" class="in-mission" id="m${i}" aria-label="${no}번 달성한 미션"></button>
         <input class="in-draw" id="d${i}" placeholder="뽑기점수" autocomplete="off" aria-label="${no}번 뽑기점수">
         <div class="total"><b class="empty">–</b><small>총점</small></div>
         <div class="warn"></div>
@@ -1909,7 +1946,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       });
       el.bust.addEventListener("click", () => bustSeat(i));
       row.querySelector(".num").addEventListener("click", () => editRebuys(i));
-      ["name", "rank", "mission", "draw"].forEach((k) => {
+      el.mission.addEventListener("click", () => openMissionPick(i));
+      ["name", "rank", "draw"].forEach((k) => {
         el[k].value = state.seats[i][k];
         el[k].addEventListener("input", () => {
           if (k === "rank") el.rank.value = el.rank.value.replace(/[^0-9]/g, "");
@@ -1919,6 +1957,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         });
       });
       seatEls.push(el);
+      renderMissionCell(i);
     }
   }
 
@@ -2259,6 +2298,132 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     if (!r.ok) throw new Error("http " + r.status);
     return r.json();
   }
+  /* ---------- 미션: 운영진이 매달 공지하는 미션판(9개 또는 12개, 관리자만 바꿈)에서 오늘 달성한 것 체크 ----------
+     자리의 미션 칸에는 달성한 번호를 "1,6" 처럼 저장(서버의 미션 칸도 같은 글). 한 사람이 같은 미션은 한 번만. */
+  const MB_KEY = "holdem-missions";
+  let mBoards = (() => { try { return JSON.parse(localStorage.getItem(MB_KEY)) || {}; } catch (e) { return {}; } })();
+  function monthOf(t) { return isoDay(t).slice(0, 7); }
+  function addMonth(m, d) { let y = +m.slice(0, 4), mo = +m.slice(5) + d; while (mo > 12) { mo -= 12; y++; } while (mo < 1) { mo += 12; y--; } return `${y}-${pad(mo)}`; }
+  function mLabel(m) { return `${+m.slice(5)}월`; }
+  function gameMonth() { return monthOf(state.start || Date.now()); }
+  function boardOf(m) { const b = mBoards[m]; return Array.isArray(b) && (b.length === 9 || b.length === 12) ? b : null; }
+  function missionNums(v) { return [...new Set(String(v || "").split(/[^0-9]+/).filter(Boolean).map(Number).filter((n) => n >= 1 && n <= 12))].sort((a, b) => a - b); }
+  function saveBoards() { try { localStorage.setItem(MB_KEY, JSON.stringify(mBoards)); } catch (e) {} }
+  let mbLoading = null;
+  function loadBoards() {
+    if (mbLoading) return mbLoading;
+    const cur = monthOf(Date.now()), ms = [addMonth(cur, -1), cur, addMonth(cur, 1)];
+    mbLoading = sb(`holdem_missions?select=month,items&month=in.(${ms.join(",")})`).then((rows) => {
+      ms.forEach((m) => delete mBoards[m]);
+      Object.keys(mBoards).forEach((m) => { if (m < ms[0]) delete mBoards[m]; });   // 지난 달 것은 정리
+      (rows || []).forEach((r) => { if (Array.isArray(r.items)) mBoards[r.month] = r.items; });
+      saveBoards(); renderMissionBtn();
+      return true;
+    }).catch(() => false).finally(() => { mbLoading = null; });
+    return mbLoading;
+  }
+  function renderMissionBtn() { const b = $("missionBtn"); if (b) b.textContent = `📋 ${mLabel(gameMonth())} 미션판`; }
+  function renderMissionCell(i) {
+    const el = seatEls[i]; if (!el) return;
+    const v = String(state.seats[i].mission || "").trim(), nums = missionNums(v);
+    el.mission.innerHTML = nums.length ? nums.map((n) => `<span class="mc">${n}</span>`).join("")
+      : v ? `<span class="mt">${esc(v)}</span>`                                   // 예전에 글로 적어 둔 것
+      : `<span class="ph">미션</span>`;
+  }
+  function openMissionPick(i) {
+    if (!$("modal").hidden) return;
+    const s = state.seats[i], no = i + 1, nm = s.name.trim() || `${no}번 자리`;
+    const m = gameMonth(), items = boardOf(m), size = items ? items.length : 12;
+    const on = new Set(missionNums(s.mission).filter((n) => n <= size));
+    const sum = () => on.size ? `✓ ${on.size}개 달성 → 뽑기 ${on.size}회` : "아직 달성한 미션이 없어요";
+    const apply = () => { s.mission = [...on].sort((a, b) => a - b).join(","); renderMissionCell(i); refresh(); save(); };
+    const tiles = Array.from({ length: size }, (_, k) => k + 1).map((k) =>
+      `<button type="button" data-mk="${k}" class="${on.has(k) ? "on" : ""}" aria-pressed="${on.has(k)}"><i>${k}</i>${items ? esc(items[k - 1]) : `미션 ${k}`}</button>`).join("");
+    openModal({
+      title: `${no}번 ${esc(nm)} · 오늘 달성한 미션`,
+      body: `<p class="mhint${items ? " mp-hint" : ""}">${items ? "" : `<b>${mLabel(m)} 미션판이 아직 없어요.</b> 운영진이 '📋 미션판'에서 정하면 미션 이름이 보여요. 지금은 번호로 체크해요.<br>`}달성한 미션을 누르면 ✓, 다시 누르면 취소. 한 사람이 같은 미션은 한 번만 돼요.</p>
+        <div class="mboard pick" id="mbPick" style="--mcols:${size === 12 ? 4 : 3}">${tiles}</div>
+        <p class="msum${on.size ? "" : " none"}" id="mbSum">${sum()}</p>`,
+      ok: "완료", no: "모두 지우기", noAction: true,
+      onNo: () => { if (on.size) { on.clear(); apply(); toast(`${nm} 미션을 모두 지웠어요`); } }
+    });
+    $("mbPick").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mk]"); if (!b) return;
+      const k = +b.dataset.mk; if (on.has(k)) on.delete(k); else on.add(k);
+      b.classList.toggle("on", on.has(k)); b.setAttribute("aria-pressed", String(on.has(k)));
+      const sm = $("mbSum"); sm.textContent = sum(); sm.classList.toggle("none", !on.size);
+      apply();
+    });
+  }
+  /* 미션판 보기 (누구나) → 미션 변경 (관리자 비밀번호) */
+  async function openMissionBoard() {
+    if (!$("modal").hidden) return;
+    await Promise.race([loadBoards(), new Promise((r) => setTimeout(r, 1500))]);
+    if (!$("modal").hidden) return;
+    const m = gameMonth(), nx = addMonth(monthOf(Date.now()), 1);
+    const grid = (arr) => `<div class="mboard mview">${arr.map((t, k) => `<div><i>${k + 1}</i>${esc(t)}</div>`).join("")}</div>`;
+    const part = (mm) => boardOf(mm) ? grid(boardOf(mm)) : `<p class="mhint">${mLabel(mm)} 미션판이 아직 없어요.</p>`;
+    openModal({
+      title: `📋 ${mLabel(m)} 미션판`,
+      body: part(m) + (nx !== m && boardOf(nx) ? `<p class="mhint" style="margin-top:6px"><b>다음 달(${mLabel(nx)}) 미션판</b>도 정해져 있어요.</p>${grid(boardOf(nx))}` : ""),
+      ok: "닫기", no: "미션 변경", noAction: true,
+      onNo: () => adminGate("미션판은 운영진만 바꿀 수 있어요. 관리자 비밀번호가 필요해요.", () => openMissionEdit())
+    });
+  }
+  function adminGate(why, then) {
+    if (admPw) { adm("check").then((r) => { if (r) then(); else if (!admPw) adminGate(why, then); }); return; }
+    openModal({
+      title: "운영진 확인",
+      body: `<p>${why}</p>
+        <input id="mgPw" class="pin-in" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호">
+        <label class="remember"><input type="checkbox" id="mgRemember"> 이 폰에서 기억하기</label>`,
+      ok: "확인", no: "취소", noAction: true,
+      onOk: async () => {
+        const pw = ($("mgPw").value || "").trim(), remember = $("mgRemember").checked;
+        if (!pw) { toast("관리자 비밀번호를 넣어 주세요"); return; }
+        admPw = pw;
+        if (!(await adm("check"))) return;
+        try { remember ? localStorage.setItem(ADM_KEY, pw) : localStorage.removeItem(ADM_KEY); } catch (e2) {}
+        then();
+      }
+    });
+    setTimeout(() => $("mgPw") && $("mgPw").focus(), 50);
+  }
+  /* 한 줄에 미션 하나. 앞의 "1." "1)" "①" "-" "•" 같은 번호·점은 떼고, 빈 줄은 건너뜀 */
+  function parseMissions(t) {
+    return String(t || "").split(/\r?\n/).map((x) => x.replace(/^\s*(?:\d{1,2}\s*[.)]|[①-⑫]|[-•·*▪◦])\s*/, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  }
+  function openMissionEdit(month, text) {
+    const cur = monthOf(Date.now()), nx = addMonth(cur, 1);
+    const target = month || (new Date().getDate() >= 20 || boardOf(cur) ? nx : cur);
+    const init = text != null ? text : (boardOf(target) || []).join("\n");
+    openModal({
+      title: `${mLabel(target)} 미션판 정하기`,
+      body: `<div class="mseg"><button type="button" data-mm="${cur}" class="${target === cur ? "on" : ""}">이번 달 (${mLabel(cur)})</button><button type="button" data-mm="${nx}" class="${target === nx ? "on" : ""}">다음 달 (${mLabel(nx)})</button></div>
+        <textarea id="meText" spellcheck="false" placeholder="한 줄에 미션 하나씩&#10;AA로 패배&#10;커넥 수딧 승리&#10;…">${esc(init)}</textarea>
+        <p class="mhint" id="meCnt"></p>
+        <p class="mhint">한 줄에 미션 하나, 9개(3×3) 또는 12개(3×4). 카톡 공지를 그대로 붙여넣어도 돼요(앞의 1. ① 같은 번호는 알아서 빼요). 순서대로 1번부터 번호가 붙어요.</p>`,
+      ok: "저장", no: "취소", noAction: true,
+      onOk: async () => {
+        const raw = $("meText").value, items = parseMissions(raw);
+        if (items.length !== 9 && items.length !== 12) { toast(`지금 ${items.length}개예요. 9개 또는 12개로 맞춰 주세요`); openMissionEdit(target, raw); return; }
+        const long = items.findIndex((x) => x.length > 40);
+        if (long >= 0) { toast(`${long + 1}번 미션이 너무 길어요 (40자까지)`); openMissionEdit(target, raw); return; }
+        const r = await adm("missions_set", { month: target, items });
+        if (!r) { if (admPw) openMissionEdit(target, raw); return; }
+        mBoards[target] = items; saveBoards(); renderMissionBtn();
+        toast(`${mLabel(target)} 미션판을 저장했어요 (${items.length}개)`);
+      }
+    });
+    const cnt = () => { const n = parseMissions($("meText").value).length, ok = n === 9 || n === 12; $("meCnt").textContent = ok ? `✓ ${n}개 → ${n === 9 ? "3×3" : "3×4"} 미션판` : `지금 ${n}개 · 9개 또는 12개가 돼야 저장할 수 있어요`; $("meCnt").classList.toggle("bad", !ok); };
+    $("meText").addEventListener("input", cnt); cnt();
+    $("mBody").querySelector(".mseg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mm]"); if (!b || b.dataset.mm === target) return;
+      dismissModal(); openMissionEdit(b.dataset.mm);
+    });
+  }
+  $("missionBtn").addEventListener("click", openMissionBoard);
+
   const getPin = () => { try { return localStorage.getItem(PIN_KEY); } catch (e) { return null; } };
   const setPin = (v) => { try { v ? localStorage.setItem(PIN_KEY, v) : localStorage.removeItem(PIN_KEY); } catch (e) {} };
   const errText = (e) => ({
@@ -3940,7 +4105,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   const ADM_KEY = "holdem-admin";
   let admPw = (() => { try { return localStorage.getItem(ADM_KEY) || ""; } catch (e) { return ""; } })();
   let admOpen = false, admRows = [];
-  const admErr = (e) => ({ bad_name: "이름이 빈 칸이 있어요", no_results: "결과가 없어요", no_game: "그 게임 기록이 없어요", wrong: "관리자 비밀번호가 틀렸어요", locked: "여러 번 틀려서 30분 동안 잠겼어요", short_admin: "새 관리자 비밀번호는 6자리 이상으로 해 주세요", network: "인터넷 연결을 확인해 주세요" }[e] || "처리하지 못했어요");
+  const admErr = (e) => ({ bad_missions: "미션은 9개 또는 12개, 한 칸에 40자까지예요", bad_month: "달이 잘못됐어요", bad_name: "이름이 빈 칸이 있어요", no_results: "결과가 없어요", no_game: "그 게임 기록이 없어요", wrong: "관리자 비밀번호가 틀렸어요", locked: "여러 번 틀려서 30분 동안 잠겼어요", short_admin: "새 관리자 비밀번호는 6자리 이상으로 해 주세요", network: "인터넷 연결을 확인해 주세요" }[e] || "처리하지 못했어요");
   async function adm(action, args) {
     let r;
     try { r = await sb("rpc/holdem_admin", { p_pw: admPw, p_action: action, p_args: args || {} }); } catch (e) { r = { ok: false, error: "network" }; }
@@ -4394,6 +4559,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   renderHeader();
   buildSeats();
   refresh();
+  renderMissionBtn(); loadBoards();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadBoards(); });
   renderSound();
   renderStruct();
   tick();
