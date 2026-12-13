@@ -465,6 +465,16 @@ body.watching .tabs { display: none; }
 
 /* 탈락 직후 10초 되돌리기 */
 .seat-draw { width: 100%; }
+.dealer-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 2px -4px; font-size: 13px; color: var(--muted); }
+.dealer-line small { font-size: 12px; color: var(--faint); }
+.dealer-chip { font: inherit; font-size: 15px; font-weight: 800; color: var(--gold); background: var(--gold-bg); border: 1px solid var(--gold); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.dealer-chip::after { content: " ▾"; font-size: 11px; }
+.dseat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.dseat-grid button { font: inherit; display: grid; gap: 2px; place-items: center; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--well); color: var(--chalk); cursor: pointer; min-width: 0; }
+.dseat-grid button b { font-size: 20px; font-weight: 900; }
+.dseat-grid button span { font-size: 12px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dseat-grid button.on { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.dseat-grid button.on span { color: var(--gold-ink); }
 .seat-draw small { font-weight: 500; color: var(--muted); }
 .undo {
   position: fixed; z-index: 44; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
@@ -891,20 +901,21 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     </div>
   </section>
 
+  <div class="dealer-line"><span>딜러 자리</span><button type="button" class="dealer-chip" id="dealerBtn" aria-label="딜러 자리 바꾸기">8번</button><small>당일총점 +0.5</small></div>
   <section class="board" aria-label="자리별 기록">
     <div class="board-head cols">
       <span>자리</span><span>이름<br>미션</span><span>등수<br>뽑기점수</span><span>당일<br>총점</span>
     </div>
     <div id="seats"></div>
   </section>
-  <button class="btn-line seat-draw" id="seatDraw" type="button" hidden>🎲 자리 랜덤 뽑기 <small>(4번 딜러는 그대로)</small></button>
+  <button class="btn-line seat-draw" id="seatDraw" type="button" hidden>🎲 자리 랜덤 뽑기 <small id="seatDrawNote">(8번 딜러는 그대로)</small></button>
 
   <div id="sheetBusted"></div>
 
   <button class="btn-line mission-btn" id="missionBtn" type="button">📋 미션판</button>
 
   <div class="rule">
-    <b>당일총점</b> = 참가 기본 1점 + 등수 보너스(1등 +4, 2등 +2, 3·4등 +1) + 딜러(4번 자리) +0.5 + 뽑기점수
+    <b>당일총점</b> = 참가 기본 1점 + 등수 보너스(1등 +4, 2등 +2, 3·4등 +1) + 딜러(<span id="ruleDealer">8</span>번 자리) +0.5 + 뽑기점수
   </div>
 
   <div class="cloud">
@@ -1085,7 +1096,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       <p id="tvRegCount"></p>
       <div class="pool" id="tvPool"></div>
       <button class="btn-save" type="button" id="tvDraw">시작 자리 뽑기</button>
-      <p>모든 참가자를 테이블에 고르게 나눠 랜덤으로 앉혀요. 테이블마다 딜러는 4번 자리에 고정돼요. 딜러는 초대 링크로 들어와 이름을 넣으면 자동으로 정해지고, '내 테이블 정보'에서 바꿀 수도 있어요.</p>
+      <p>모든 참가자를 테이블에 고르게 나눠 랜덤으로 앉혀요. 테이블마다 딜러는 딜러 자리(새 토너먼트 기본 8번, 토너 세팅에서 바꿈)에 고정돼요. 딜러는 초대 링크로 들어와 이름을 넣으면 자동으로 정해지고, '내 테이블 정보'에서 바꿀 수도 있어요.</p>
     </div>
 
     <div id="tvOwn"></div>
@@ -1159,7 +1170,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
 <script>
 (function () {
   const SEATS = 8;
-  const DEALER_SEAT = 4;
+  const DEFAULT_DEALER = 8;                     // 딜러 자리 기본값 (기록표·새 토너먼트). 예전엔 4번 고정
+  /* 기록표 지금 게임의 딜러 자리 (1~8). 자리 줄 위 "딜러 자리" 버튼으로 바꿈 */
+  function dSeat() { const d = parseInt(state && state.dealerSeat, 10); return d >= 1 && d <= SEATS ? d : DEFAULT_DEALER; }
   const BASE = 1;
   const RANK_BONUS = { 1: 4, 2: 2, 3: 1, 4: 1 };
   const DEALER_BONUS = 0.5;
@@ -1177,7 +1190,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   const blankTimer = () => ({ idx: 0, running: false, endsAt: null, remain: null, levelLen: null, dur: null, applied: {} });
   const blankState = () => ({
     date: todayStr(), day: null, table: "", start: null, end: null, timer: blankTimer(),
-    savedId: null, savedAt: null, savedSig: null,
+    savedId: null, savedAt: null, savedSig: null, dealerSeat: DEFAULT_DEALER,
     seats: Array.from({ length: SEATS }, () => ({ name: "", rank: "", mission: "", draw: "", rebuys: 0 }))
   });
   const L = (sb, bb, extra) => Object.assign({ sb, bb }, extra || {});
@@ -1200,6 +1213,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     return fallback();
   }
   let state = load(KEY, blankState);
+  /* 업데이트 전에 저장된 기록표(딜러 자리 없음)에 사람이 적혀 있으면 그 게임은 4번 딜러로 이어감 */
+  try { const raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.dealerSeat == null && Array.isArray(raw.seats) && raw.seats.some((x) => x && (String(x.name || "").trim() || x.rank))) state.dealerSeat = 4; } catch (e) {}
   state.timer = Object.assign(blankTimer(), state.timer || {});
   /* 업데이트 전에 저장된 진행 중 게임: 첫 탈락 블라인드 업이 이미 됐으면 지금 레벨을 기준으로 (되돌리기 뒤 두 번 올리지 않게) */
   if (state.timer.upAt == null && Object.keys(state.timer.applied || {}).length) state.timer.upAt = state.timer.idx;
@@ -1903,9 +1918,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     return nums ? nums.reduce((a, s) => a + parseFloat(s.replace(/\s/g, "")), 0) : 0;
   }
   const isPlaying = (s) => s.name.trim() !== "" || s.rank !== "" || s.mission.trim() !== "" || s.draw.trim() !== "";
-  function score(s, seatNo) {
+  function score(s, seatNo, dealer) {
     if (!isPlaying(s)) return null;
-    return BASE + (RANK_BONUS[parseInt(s.rank, 10)] || 0) + (seatNo === DEALER_SEAT ? DEALER_BONUS : 0) + drawPoints(s.draw);
+    return BASE + (RANK_BONUS[parseInt(s.rank, 10)] || 0) + (seatNo === (dealer || dSeat()) ? DEALER_BONUS : 0) + drawPoints(s.draw);
   }
 
   const seatEls = [];
@@ -1916,9 +1931,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     for (let i = 0; i < SEATS; i++) {
       const no = i + 1;
       const row = document.createElement("div");
-      row.className = "seat cols" + (no === DEALER_SEAT ? " dealer" : "");
+      row.className = "seat cols" + (no === dSeat() ? " dealer" : "");
       row.innerHTML = `
-        <div class="num" title="눌러서 리바인 횟수 바꾸기">${no}${no === DEALER_SEAT ? "<small>딜러</small>" : ""}<em class="rbc" hidden></em></div>
+        <div class="num" title="눌러서 리바인 횟수 바꾸기">${no}${no === dSeat() ? "<small>딜러</small>" : ""}<em class="rbc" hidden></em></div>
         <input class="in-name" id="n${i}" placeholder="이름" list="players" autocomplete="off" aria-label="${no}번 이름">
         <div class="rank-cell"><input class="in-rank" id="r${i}" placeholder="등수" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${no}번 등수"><button type="button" class="bust-btn" id="b${i}" hidden>탈락</button></div>
         <button type="button" class="in-mission" id="m${i}" aria-label="${no}번 달성한 미션"></button>
@@ -2102,8 +2117,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
 
   function refresh() {
     renderSheetBusted();
-    // 자리 뽑기 버튼: 게임 시작 전, 4번 말고 이름이 2명 이상일 때
-    $("seatDraw").hidden = !!state.start || state.seats.filter((x, i) => i !== DEALER_SEAT - 1 && x.name.trim()).length < 2;
+    // 자리 뽑기 버튼: 게임 시작 전, 딜러 자리 말고 이름이 2명 이상일 때
+    $("seatDraw").hidden = !!state.start || state.seats.filter((x, i) => i !== dSeat() - 1 && x.name.trim()).length < 2;
+    renderDealerUI();
     const counts = {};
     state.seats.forEach((s) => { if (s.rank !== "") counts[s.rank] = (counts[s.rank] || 0) + 1; });
     seatEls.forEach((el, i) => {
@@ -2178,15 +2194,15 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       action();
     });
   }
-  /* 자리 랜덤 뽑기: 4번(딜러)은 그대로, 나머지는 앞자리부터 빈틈없이(6명이면 1·2·3·5·6번) 섞어서 앉힘 */
+  /* 자리 랜덤 뽑기: 딜러 자리는 그대로, 나머지는 앞자리부터 빈틈없이(딜러 8번·6명이면 1~5번, 딜러 4번이면 1·2·3·5·6번) 섞어서 앉힘 */
   function seatDraw(again) {
     if (state.start) { toast("게임이 시작된 뒤에는 자리를 섞을 수 없어요"); return; }
-    const D = DEALER_SEAT - 1, dealer = state.seats[D];
-    if (!dealer.name.trim()) { toast("4번(딜러) 자리에 딜러 이름을 먼저 적어 주세요"); seatEls[D].name.focus(); return; }
+    const D = dSeat() - 1, dealer = state.seats[D];
+    if (!dealer.name.trim()) { toast(`${D + 1}번(딜러) 자리에 딜러 이름을 먼저 적어 주세요`); seatEls[D].name.focus(); return; }
     const others = state.seats.filter((x, i) => i !== D && x.name.trim());
     if (others.length < 2) { toast("플레이어 이름을 2명 이상 적어 주세요"); return; }
     const before = again || JSON.parse(JSON.stringify(state.seats));
-    const order = [0, 1, 2, 4, 5, 6, 7].slice(0, others.length), mixed = shuffle(others);
+    const order = Array.from({ length: SEATS }, (_, i) => i).filter((i) => i !== D).slice(0, others.length), mixed = shuffle(others);
     const seats = Array.from({ length: SEATS }, (_, i) => i === D ? dealer : { name: "", rank: "", mission: "", draw: "", rebuys: 0 });
     order.forEach((idx, k) => { seats[idx] = mixed[k]; });
     state.seats = seats;
@@ -2200,6 +2216,33 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     afterModals(() => showUndo("자리 뽑기", () => { state.seats = before; buildSeats(); refresh(); save(); toast("뽑기 전 자리로 되돌렸어요"); }));
   }
   $("seatDraw").addEventListener("click", () => seatDraw());
+
+  /* 딜러 자리 고르기: 이름은 그대로, '딜러' 표시와 +0.5점만 그 자리로 */
+  function renderDealerUI() {
+    const d = dSeat();
+    $("dealerBtn").textContent = `${d}번`;
+    $("seatDrawNote").textContent = `(${d}번 딜러는 그대로)`;
+    $("ruleDealer").textContent = d;
+  }
+  function openDealerPick() {
+    if (!$("modal").hidden) return;
+    const d = dSeat();
+    openModal({
+      title: "딜러 자리 고르기",
+      body: `<p>딜러가 앉는 자리를 골라요. 그 자리에 '딜러' 표시가 붙고 당일총점 +0.5점이에요. 적어 둔 이름은 그대로예요.</p>
+        <div class="dseat-grid" id="dsGrid">${state.seats.map((x, i) => `<button type="button" data-ds="${i + 1}" class="${i + 1 === d ? "on" : ""}" aria-pressed="${i + 1 === d}"><b>${i + 1}번</b><span>${esc(x.name.trim() || (i + 1 === d ? "딜러" : "–"))}</span></button>`).join("")}</div>`,
+      ok: "닫기", noAction: true
+    });
+    $("dsGrid").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ds]"); if (!b) return;
+      const n = +b.dataset.ds; dismissModal();
+      if (n === dSeat()) return;
+      state.dealerSeat = n;
+      buildSeats(); refresh(); save();
+      toast(`딜러 자리를 ${n}번으로 바꿨어요`);
+    });
+  }
+  $("dealerBtn").addEventListener("click", openDealerPick);
 
   /* 등수가 들어간 결과를 랭킹에 저장하지 않았으면 초기화 전에 알려 줌 */
   function guardUnsaved(go) {
@@ -2226,10 +2269,10 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   /* 같은 멤버로 새 게임: 이름(과 테이블 이름)만 남기고 미션번호·등수·뽑기·타이머·저장 상태는 새로 */
   twoTap($("keepBtn"), "같은 멤버로 새 게임", "한 번 더 누르면 새 게임", () => guardUnsaved(() => {
     const keep = state.seats.map((s) => ({ name: s.name }));
-    const table = state.table;
+    const table = state.table, dealerSeat = dSeat();
     state = blankState();
     state.timer.dur = startMin();
-    state.table = table;
+    state.table = table; state.dealerSeat = dealerSeat;
     state.seats.forEach((s, i) => { s.name = keep[i].name; });
     keepAwake(false);
     $("fallback").hidden = true;
@@ -2519,6 +2562,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       table_name: state.table.trim(),
       started_at: state.start ? new Date(state.start).toISOString() : null,
       ended_at: state.end ? new Date(state.end).toISOString() : null,
+      dealer_seat: dSeat(),
       results
     };
   }
@@ -2651,7 +2695,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const want = monthLabel();
     let games;
     try {
-      games = await sb(`holdem_games?select=id,played_on,table_name,created_at,holdem_results(id,seat,player,rank,mission,draw,total,rebuys)` +
+      games = await sb(`holdem_games?select=id,played_on,table_name,created_at,dealer_seat,holdem_results(id,seat,player,rank,mission,draw,total,rebuys)` +
         `&played_on=gte.${from}&played_on=lt.${to}&order=played_on.desc,created_at.desc`);
     } catch (e) {
       if (want !== monthLabel()) return;
@@ -2802,11 +2846,12 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   function openGameEdit(g, draft) {
     const rows = draft || [...g.holdem_results].sort((a, b) => (a.seat || 99) - (b.seat || 99))
       .map((r) => ({ seat: r.seat, player: r.player, rank: r.rank ? String(r.rank) : "", draw: Number(r.draw) ? String(Number(r.draw)) : "", mission: r.mission || "", rebuys: r.rebuys || 0 }));
-    const tot = (r) => score({ name: r.player || "x", rank: r.rank, mission: "", draw: r.draw }, r.seat);
+    const gd = g.dealer_seat || 4;                 // 그 게임의 딜러 자리 (예전 게임은 4번)
+    const tot = (r) => score({ name: r.player || "x", rank: r.rank, mission: "", draw: r.draw }, r.seat, gd);
     openModal({
       title: `${dayLabel(g.played_on)}${g.table_name ? " · " + esc(g.table_name) : ""} 고치기`,
       body: `<div class="ge-head"><span>자리</span><span>이름</span><span>등수</span><span>뽑기</span><span>총점</span></div>
-        ${rows.map((r, i) => `<div class="ge-row" data-i="${i}"><span class="s">${r.seat || "-"}${r.seat === DEALER_SEAT ? "<small>딜러</small>" : ""}</span>
+        ${rows.map((r, i) => `<div class="ge-row" data-i="${i}"><span class="s">${r.seat || "-"}${r.seat === gd ? "<small>딜러</small>" : ""}</span>
           <input data-k="player" value="${esc(r.player)}" aria-label="이름" autocomplete="off">
           <input data-k="rank" value="${esc(r.rank)}" inputmode="numeric" maxlength="2" aria-label="등수">
           <input data-k="draw" value="${esc(r.draw)}" aria-label="뽑기점수" placeholder="0">
@@ -2952,12 +2997,14 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     if (no == null) return "";
     const t = tvData.tables.find((x) => x.no === no) || { name: "" };
     if (tvFinal() && tvT().ft_table === no) return "파이널 테이블";
-    const d = !tvFinal() ? tvAt(no, DEALER_SEAT) : null;
+    const d = !tvFinal() ? tvAt(no, tvDealer()) : null;
     const nm = t.name || (d ? d.name : t.dealer || "");
     return `${no}번 테이블` + (nm ? (short ? ` ${nm}` : `(${nm})`) : "");
   }
   const tvWho = () => (tvIsFloor() && !tvIsHost() && !tvMine()) ? tvFloorLabel() : tv.table ? tvTableLabel(tv.table) : "딜러";
   const tvSeatsOf = () => Math.max(2, n0(tvS().seats) || 8);
+  /* 테이블 딜러 자리: 토너 세팅의 dealerSeat (새 토너먼트 기본 8번, 이 기능 전에 만든 토너먼트는 4번) */
+  const tvDealer = () => { const S = tvS(), d = S.dealerSeat == null ? 4 : Math.round(n0(S.dealerSeat)); return Math.min(Math.max(1, d || 1), tvSeatsOf()); };
   function tvEmptySeats(no) {
     const out = [];
     for (let s = 1; s <= tvSeatsOf(); s++) if (!tvAt(no, s)) out.push(s);
@@ -3040,7 +3087,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     if (!prev || !my || t.status === "setup" || (tvPrevStatus && tvPrevStatus !== t.status)) return;
     const came = tvAlive().filter((p) => p.table_no === my && prev[p.id] != null && prev[p.id] !== my);
     const left = tvAlive().filter((p) => prev[p.id] === my && p.table_no !== my);
-    if (came.length && Date.now() - tvMyAt > 4000) {      // 내가 방금 옮긴 거면(테이블 깨기 등) 자리표를 따로 보여 주니 생략
+    if (came.length && !tvBusy && Date.now() - tvMyAt > 4000) {      // 내가 방금(또는 지금 처리 중에) 옮긴 거면(테이블 깨기 등) 자리표를 따로 보여 주니 생략
       beep(2, 880, "arrive");
       showNotice(came.length === 1 ? "새로 온 사람" : `새로 온 사람 ${came.length}명`,
         `<ul class="res-list">${came.sort((a, b) => a.seat - b.seat).map((p) => `<li><b>${esc(p.name)}</b> → ${p.seat}번 자리 <span class="r">(${esc(tvTableLabel(prev[p.id]))}에서)</span></li>`).join("")}</ul>`);
@@ -3391,7 +3438,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const gone = {};                                         // 자리별 마지막 탈락자 (이 테이블에서 탈락한 사람)
     tvBusted().forEach((p) => { if (p.table_no === no && p.seat) gone[p.seat] = p; });
     for (let s = 1; s <= maxSeat; s++) {
-      const p = tvAt(no, s), dealer = !tvFinal() && s === DEALER_SEAT, ghost = !p && gone[s];
+      const p = tvAt(no, s), dealer = !tvFinal() && s === tvDealer(), ghost = !p && gone[s];
       html += `<div class="tseat${dealer ? " dealer" : ""}${p ? "" : ghost ? " out" : " empty"}">
         <span class="sn">${s}${dealer ? "<small>딜러</small>" : ""}</span>
         <span class="nm">${p ? esc(p.name) + (p.rebuys ? ` <em class="rbc">R${p.rebuys}</em>` : "") : ghost ? esc(ghost.name) : "빈자리"}</span>
@@ -3434,7 +3481,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const steps = [["claim", { no, name }]];
     if (name && !tvPlayers().some((p) => p.name === name)) {
       if (tvT().status === "setup") steps.push(["players_add", { names: [name] }]);
-      else if (!tvAt(no, DEALER_SEAT)) steps.push(["player_add", { name, table_no: no, seat: DEALER_SEAT }]);
+      else if (!tvAt(no, tvDealer())) steps.push(["player_add", { name, table_no: no, seat: tvDealer() }]);
     }
     const prev = tv.table; tv.table = no; tvSaveLocal();
     const res = await tvActMany(steps, `${name ? name + " · " : ""}${no}번 테이블 담당`);
@@ -3501,7 +3548,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const needCode = !tvAuthed();
     openModal({
       title: "토너먼트에 들어왔어요",
-      body: `<p>딜러라면 ${needCode ? "딜러 코드와 " : ""}이름을 넣어 주세요. 맡을 테이블이 자동으로 정해지고 4번 자리(딜러)에 앉아요.</p>
+      body: `<p>딜러라면 ${needCode ? "딜러 코드와 " : ""}이름을 넣어 주세요. 맡을 테이블이 자동으로 정해지고 ${tvData ? tvDealer() + "번 자리(딜러)" : "딜러 자리"}에 앉아요.</p>
         <div class="form2">${needCode ? `<label>딜러 코드<input id="jnPin" type="password" inputmode="numeric" autocomplete="off" aria-label="딜러 코드"></label>` : ""}
           <label>내 이름<input id="jnName" list="players" autocomplete="off" value="${esc(tvMyName())}"></label></div>
         <p>구경만 할 거면 '보기만'. 보기만 하면 타이머와 테이블은 조작할 수 없어요.</p>`,
@@ -3667,15 +3714,15 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       }
     });
   }
-  /* 빈자리 고르기: 4번(딜러 자리)은 다른 빈자리가 없을 때만 */
+  /* 빈자리 고르기: 딜러 자리는 다른 빈자리가 없을 때만 */
   function tvPickSeat(no, taken) {
     const free = tvEmptySeats(no).filter((x) => !(taken && taken.has(x)));
-    const pref = free.filter((x) => tvFinal() || x !== DEALER_SEAT);
+    const pref = free.filter((x) => tvFinal() || x !== tvDealer());
     return shuffle(pref.length ? pref : free)[0] || null;
   }
   /* 인원 맞추기: 많은 테이블에서 옮길 사람을 딜러가 고르고(🎲 랜덤도 가능), 보낼 테이블·자리도 고름. 기본은 가장 적은 테이블·빈자리 랜덤 */
   function tvAutoMove(from, to) {
-    const pool = tvAlive().filter((p) => p.table_no === from && (tvFinal() || p.seat !== DEALER_SEAT)).sort((x, y) => x.seat - y.seat);
+    const pool = tvAlive().filter((p) => p.table_no === from && (tvFinal() || p.seat !== tvDealer())).sort((x, y) => x.seat - y.seat);
     const others = tvData.tables.filter((x) => x.no !== from)
       .map((x) => ({ no: x.no, n: tvAlive().filter((p) => p.table_no === x.no).length })).sort((x, y) => x.n - y.n || x.no - y.no);
     if (!pool.length || !others.length) { toast("옮길 사람이나 테이블이 없어요"); return; }
@@ -3683,7 +3730,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     let pick = null;
     openModal({
       title: `인원 맞추기 · ${esc(tvTableLabel(from))}에서 1명`,
-      body: `<p>옮길 사람을 골라요. 딜러(4번)는 빠져 있어요.</p>
+      body: `<p>옮길 사람을 골라요. 딜러(${tvDealer()}번)는 빠져 있어요.</p>
         <div class="pool" id="amPool">${pool.map((p) => `<button type="button" class="pchip pick" data-mv="${p.id}">${p.seat}번 ${esc(p.name)}</button>`).join("")}<button type="button" class="pchip pick" data-mv="rand">🎲 랜덤</button></div>
         <div class="form2"><label>보낼 테이블<select id="amTable">${others.map((x) => `<option value="${x.no}"${x.no === def ? " selected" : ""}>${esc(tvTableLabel(x.no))} · ${x.n}명</option>`).join("")}</select></label>
           <label>자리<select id="amSeat">${tvSeatOptions(def)}</select></label></div>`,
@@ -3703,7 +3750,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     });
     $("amTable").addEventListener("change", () => { $("amSeat").innerHTML = tvSeatOptions(Number($("amTable").value)); });
   }
-  /* 테이블 깨기: 깰 테이블 사람마다 보낼 테이블을 고름(기본: 적은 테이블부터 고르게). 자리는 그 테이블 빈자리 랜덤(4번 딜러 자리는 마지막) */
+  /* 테이블 깨기: 깰 테이블 사람마다 보낼 테이블을 고름(기본: 적은 테이블부터 고르게). 자리는 그 테이블 빈자리 랜덤(딜러 자리는 마지막) */
   function tvBreak(noArg) {
     const no = noArg || tv.table; if (!no) return;
     const movers = tvAlive().filter((p) => p.table_no === no).sort((x, y) => x.seat - y.seat);
@@ -3734,7 +3781,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         const list = movers.map((p) => { const tn = want[p.id], seat = tvPickSeat(tn, taken[tn]); taken[tn].add(seat); return { id: p.id, table_no: tn, seat, name: p.name }; });
         const res = await tvActMany([["assign", { list: list.map(({ id, table_no, seat }) => ({ id, table_no, seat })) }], ["table_del", { no }]], `테이블 깨기 · ${movers.length}명 이동`);
         if (res) {
-          const dl = list.find((x) => (movers.find((m) => m.id === x.id) || {}).seat === DEALER_SEAT) || list[0];
+          const dl = list.find((x) => (movers.find((m) => m.id === x.id) || {}).seat === tvDealer()) || list[0];
           tv.table = dl ? dl.table_no : null; tvSaveLocal(); renderTV();
           tvShowSeats("테이블 깨기 · 옮긴 자리", [...new Set(list.map((x) => x.table_no))]);
           const resume = !tvEff().running && tvIsBoss() ? " 확인했으면 타이머를 재개하세요" : "";
@@ -3825,8 +3872,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const empty = !tvPlayers().some((p) => p.table_no === no && p.bust_seq == null);
     openModal({
       title: `${no}번 테이블`,
-      body: `<div class="form2"><label>테이블 이름 (비우면 4번 자리 이름)<input id="teName" value="${esc(tb.name)}" maxlength="20" autocomplete="off"></label>
-        <label>시작 자리 뽑기 때 딜러 (4번 고정)<select id="teDealer"><option value="">없음</option>${names.map((n) => `<option${n === tb.dealer ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div>
+      body: `<div class="form2"><label>테이블 이름 (비우면 ${tvDealer()}번 자리 이름)<input id="teName" value="${esc(tb.name)}" maxlength="20" autocomplete="off"></label>
+        <label>시작 자리 뽑기 때 딜러 (${tvDealer()}번 고정)<select id="teDealer"><option value="">없음</option>${names.map((n) => `<option${n === tb.dealer ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div>
         ${tvMine() === no ? `<button type="button" class="btn-text" id="teRel">이 폰의 담당 놓기 (다른 폰이 맡게)</button>` : ""}
         ${empty && tvData.tables.length > 1 ? `<button type="button" class="btn-text danger-text" id="teDel">이 테이블 없애기</button>` : ""}`,
       ok: "저장", no: "취소",
@@ -3868,7 +3915,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const dealerIds = new Set();
     tables.forEach((x) => {
       const d = x.dealer && alive.find((p) => p.name === x.dealer && !dealerIds.has(p.id));
-      if (d) { dealerIds.add(d.id); list.push({ id: d.id, table_no: x.no, seat: DEALER_SEAT }); count[x.no]++; taken[x.no].add(DEALER_SEAT); }
+      if (d) { dealerIds.add(d.id); list.push({ id: d.id, table_no: x.no, seat: tvDealer() }); count[x.no]++; taken[x.no].add(tvDealer()); }
     });
     shuffle(alive.filter((p) => !dealerIds.has(p.id))).forEach((p) => {
       const tb = tables.filter((x) => count[x.no] < S).sort((a, b) => count[a.no] - count[b.no] || Math.random() - 0.5)[0];
@@ -3879,7 +3926,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     });
     openModal({
       title: "시작 자리 뽑기",
-      body: `<p>${alive.length}명을 테이블 ${tables.length}개에 고르게 나눠 랜덤으로 앉혀요. 딜러로 정한 사람은 4번 자리에 고정돼요. 이미 앉은 자리도 새로 뽑아요.</p>`,
+      body: `<p>${alive.length}명을 테이블 ${tables.length}개에 고르게 나눠 랜덤으로 앉혀요. 딜러로 정한 사람은 ${tvDealer()}번 자리에 고정돼요. 이미 앉은 자리도 새로 뽑아요.</p>`,
       ok: "뽑기", no: "취소",
       onOk: async () => {
         const res = await tvAct("assign", { list }, "시작 자리 뽑기");
@@ -3891,7 +3938,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const body = nos.map((no) => {
       const ps = tvAlive().filter((p) => p.table_no === no).sort((a, b) => a.seat - b.seat);
       if (!ps.length) return "";
-      return `<div class="seat-res"><b>${esc(tvTableLabel(no))}</b><ol>${ps.map((p) => `<li><span>${p.seat}번</span>${esc(p.name)}${!tvFinal() && p.seat === DEALER_SEAT ? " <small>딜러</small>" : ""}</li>`).join("")}</ol></div>`;
+      return `<div class="seat-res"><b>${esc(tvTableLabel(no))}</b><ol>${ps.map((p) => `<li><span>${p.seat}번</span>${esc(p.name)}${!tvFinal() && p.seat === tvDealer() ? " <small>딜러</small>" : ""}</li>`).join("")}</ol></div>`;
     }).join("");
     showNotice(title, body ? `<div class="seat-grid">${body}</div>` : "<p>앉은 사람이 없어요.</p>");
   }
@@ -3908,7 +3955,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         <div class="form2"><label>파이널로 쓸 테이블 (나머지는 깨져요)<select id="ftNo">${inUse.map((x) => `<option value="${x.no}"${x.no === def ? " selected" : ""}>${esc(tvTableLabel(x.no))} · ${x.n}명</option>`).join("")}</select></label></div>
         <div class="ft-mode" id="ftMode"><label><input type="radio" name="ftMode" value="all" checked> 전체 자리 다시 뽑기 (랜덤)</label>
           <label><input type="radio" name="ftMode" value="move"> 깨지는 테이블 사람만 빈자리로 (나머지는 그대로)</label></div>
-        <p>파이널 테이블에서는 4번 딜러 규칙이 없어요. 자리표가 모든 폰에 떠요.</p>`,
+        <p>파이널 테이블에서는 딜러 자리 규칙이 없어요. 자리표가 모든 폰에 떠요.</p>`,
       ok: "자리 정하기", no: fromPop ? "나중에" : "취소",
       onOk: async () => {
         const no = Number($("ftNo").value), mode = ($("mBody").querySelector("input[name=ftMode]:checked") || {}).value || "all";
@@ -3941,7 +3988,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   /* ---------- 토너 세팅 (시작 전·일시정지 중에만) ---------- */
   function tvDraftFrom() {
     const S = tvS(), c = tvEff();
-    return { levels: JSON.parse(JSON.stringify(S.levels)), ftSize: n0(S.ftSize) || 8, seats: tvSeatsOf(), startMin: n0(S.startMin) || 10, dur: n0(c.dur) || 10, ante: S.ante === "bb" ? "bb" : "" };
+    return { levels: JSON.parse(JSON.stringify(S.levels)), ftSize: n0(S.ftSize) || 8, seats: tvSeatsOf(), dealerSeat: tvDealer(), startMin: n0(S.startMin) || 10, dur: n0(c.dur) || 10, ante: S.ante === "bb" ? "bb" : "" };
   }
   /* opt: "keep" = 고치던 내용 그대로 다시 그림, "reset" = 서버 값으로 새로 */
   function tvRenderSettings(opt) {
@@ -3966,6 +4013,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       <div class="tset">
         <label>파이널 테이블 인원<input data-f="ftSize" inputmode="numeric" value="${D.ftSize}"${dis}></label>
         <label>테이블당 자리<input data-f="seats" inputmode="numeric" value="${D.seats}"${dis}></label>
+        <label>딜러 자리${t.status === "setup" ? "" : " (시작 뒤엔 못 바꿈)"}<input data-f="dealerSeat" inputmode="numeric" value="${D.dealerSeat}"${dis || (t.status !== "setup" ? " disabled" : "")}></label>
         <label>시작 레벨 시간(분)<input data-f="startMin" inputmode="decimal" value="${fmt(D.startMin)}"${dis}></label>
         <label>기본 레벨 시간(분)<input data-f="dur" inputmode="decimal" value="${fmt(D.dur)}"${dis}></label>
         <label>앤티<select data-f="ante"${dis}><option value=""${D.ante ? "" : " selected"}>없음</option><option value="bb"${D.ante === "bb" ? " selected" : ""}>BB 앤티 (처음부터)</option></select></label>
@@ -4033,7 +4081,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     if (!levels.length || levels.some((x) => !x.brk && (!x.sb || !x.bb))) { toast("블라인드 칸에 빈 곳이 있어요"); return; }
     const ftSize = Math.round(n0(D.ftSize)), seats = Math.round(n0(D.seats)), startM = n0(D.startMin), durM = n0(D.dur);
     if (ftSize < 2 || seats < 2 || seats > 12 || startM <= 0 || durM <= 0) { toast("숫자를 확인해 주세요 (자리 2~12, 시간 0보다 크게)"); return; }
-    const settings = { levels, ftSize, seats, startMin: startM, ante: D.ante === "bb" ? "bb" : "" };
+    const dealerSeat = t.status === "setup" ? Math.round(n0(D.dealerSeat)) : tvDealer();     // 시작 뒤엔 그대로
+    if (dealerSeat < 1 || dealerSeat > seats) { toast(`딜러 자리는 1~${seats}번 중에서 골라 주세요`); return; }
+    const settings = { levels, ftSize, seats, dealerSeat, startMin: startM, ante: D.ante === "bb" ? "bb" : "" };
     let c = tvEff();
     c = Object.assign({}, c, { dur: t.status === "setup" ? startM : durM });
     if (c.idx > levels.length - 1) c.idx = levels.length - 1;
@@ -4073,17 +4123,18 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     if (tvCreating) { toast("만드는 중이에요. 잠시만 기다려 주세요"); return; }
     openModal({
       title: "새 토너먼트",
-      body: `<div class="form2"><label>방장 이름 (1번 테이블 딜러)<input id="crName" list="players" autocomplete="off" value="${esc(tvMyName())}"></label></div>
+      body: `<div class="form2"><label>방장 이름 (1번 테이블 딜러)<input id="crName" list="players" autocomplete="off" value="${esc(tvMyName())}"></label>
+        <label>테이블 딜러 자리<select id="crDealer">${Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}"${i + 1 === DEFAULT_DEALER ? " selected" : ""}>${i + 1}번</option>`).join("")}</select></label></div>
         <p>이 폰이 방장이 되고 1번 테이블을 맡아요. 다른 딜러들은 만든 뒤 나오는 <b>🔗 딜러 초대 링크</b>로 들어와요.</p>`,
       ok: "만들기", no: "취소",
-      onOk: () => tvCreateNow(normName($("crName").value))
+      onOk: () => tvCreateNow(normName($("crName").value), +$("crDealer").value || DEFAULT_DEALER)
     });
     setTimeout(() => { const f = $("crName"); if (f && !f.value) f.focus(); }, 50);
   });
-  async function tvCreateNow(name) {
+  async function tvCreateNow(name, dealerSeat) {
     if (tvCreating) return;
     let usedPin = null;
-    const settings = { levels: JSON.parse(JSON.stringify(struct.levels)), ftSize: 8, seats: 8, startMin: startMin() };
+    const settings = { levels: JSON.parse(JSON.stringify(struct.levels)), ftSize: 8, seats: 8, dealerSeat: dealerSeat || DEFAULT_DEALER, startMin: startMin() };
     const clockInit = { idx: 0, running: false, endsAt: null, remain: null, levelLen: null, dur: startMin() };
     const key = newHostKey();
     tvCreating = true;
@@ -4225,6 +4276,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       v: 1, date: state.date, table: state.table.trim(), start: state.start, end: state.end,
       clock: { idx: t.idx, running: !!t.running, rem: Math.round(remaining()), len: Math.round(curLen()), dur: n0(t.dur) },
       levels: struct.levels.map((x) => x.brk ? { brk: true, min: n0(x.min) } : Object.assign({ sb: n0(x.sb), bb: n0(x.bb) }, x.rebuy ? { rebuy: true } : {})),
+      dealer: dSeat(),
       seats: state.seats.map((x, i) => ({ name: x.name.trim(), mission: x.mission.trim(), rank: x.rank, rebuys: x.rebuys || 0, total: score(x, i + 1) }))
     };
   }
@@ -4376,7 +4428,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     // 자리 (바뀐 경우만 다시 그림)
     const html = (P.seats || []).map((x, i) => {
       if (!x.name && x.total == null) return "";
-      const no = i + 1, rk = parseInt(x.rank, 10), dealer = no === DEALER_SEAT;
+      const no = i + 1, rk = parseInt(x.rank, 10), dealer = no === (P.dealer || 4);
       return `<div class="wseat wcols${rk === 1 ? " win" : rk ? " out" : ""}${dealer && !rk ? " dealer" : ""}">
         <span class="sn">${no}${dealer ? "<small>딜러</small>" : ""}</span>
         <span class="nm"><b>${esc(x.name || no + "번 자리")}${x.rebuys ? ` <em class="rbc">R${x.rebuys}</em>` : ""}</b><span>${x.mission ? "미션 " + esc(x.mission) : "미션 –"}</span></span>

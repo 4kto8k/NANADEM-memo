@@ -1,14 +1,14 @@
 # 랭킹 저장소 (Supabase)
 
 - 프로젝트: nana-series (`zvqkzljqnsfxknvhhafr`, 조직 BIM 1 TEAM, 서울) — 2026-11-30 NoMoreHalliGalli에서 이사, 표 이름은 모두 `holdem_`으로 시작
-- `holdem_games`: 게임 1판 (날짜, 테이블, 시작/종료 시간)
+- `holdem_games`: 게임 1판 (날짜, 테이블, 시작/종료 시간, 딜러 자리 `dealer_seat`)
 - `holdem_results`: 그 게임의 사람별 결과 (자리, 이름, 등수, 미션, 뽑기, 당일총점)
 - `holdem_secret`: 딜러 비밀번호 해시 (외부에서 읽을 수 없음)
 - `holdem_missions`: 월별 미션판 (`month` 'YYYY-MM', `items` 미션 이름 배열 9개 또는 12개). 누구나 읽기, 저장은 관리자 비밀번호(`holdem_admin`의 `missions_set`)로만. 기록표 자리의 미션 칸에는 달성한 번호를 "1,6"처럼 저장
 
 누구나 읽을 수 있고, 쓰기·삭제는 딜러 비밀번호를 확인하는 함수로만 됩니다.
 
-- `holdem_save_game(p_pin, p_game, p_game_id)`: 저장 / 같은 게임 다시 저장
+- `holdem_save_game(p_pin, p_game, p_game_id)`: 저장 / 같은 게임 다시 저장 (`p_game.dealer_seat` 1~12를 `holdem_games.dealer_seat`에 기록, 없으면 4 — 관리자 수정 때 딜러 +0.5 계산에 씀)
 - `holdem_delete_game(p_pin, p_game_id)`: 게임 기록 삭제
 - `holdem_month_open(d)`: 이번 달(한국 시간) 날짜인지. 어제 날짜는 오늘 낮 12시까지 허용(월말 밤샘 게임). 저장·다시 저장·삭제는 여기서 막히면 `closed_month`
 - `holdem_change_pin(p_old, p_new)`: 비밀번호 변경 (앱의 랭킹 화면 맨 아래)
