@@ -1576,7 +1576,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       startTimer(); keepAwake(true);
       $("seatDraw").hidden = true;                          // 시작하면 자리 뽑기는 끝
       renderHeader();                                       // 날짜 = 시작한 날
-      toast("게임 시작 " + hhmm(state.start));
+      const nr = applyNoRebuy();
+      toast("게임 시작 " + hhmm(state.start) + (nr ? ` · 노리바인 미션 ${nr}명 ✓` : ""));
     } else if (state.end) {
       return;
     } else if (T().running) {
@@ -1989,7 +1990,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         el[k].value = state.seats[i][k];
         el[k].addEventListener("input", () => {
           if (k === "rank") el.rank.value = el.rank.value.replace(/[^0-9]/g, "");
+          const wasEmpty = k === "name" && !state.seats[i].name.trim();
           state.seats[i][k] = el[k].value;
+          if (wasEmpty && state.nrDone && !state.end && el.name.value.trim()) noRebuySync(i);
           refresh(); saveSoon();
           if (k === "rank" && el.rank.value) onRank(i, parseInt(el.rank.value, 10));
         });
@@ -2120,7 +2123,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       ok: `리바인 (${n}회째)`, no: `${rk}등 탈락 확정`, noAction: true,
       onOk: () => {
         s.rebuys = n; s.rank = ""; seatEls[i].rank.value = "";
-        refresh(); save(); toast(`${name} 리바인 ${n}회`);
+        const nr = noRebuySync(i);
+        refresh(); save(); toast(`${name} 리바인 ${n}회${nr === "off" ? " · 노리바인 미션 해제" : ""}`);
       },
       onNo: goOut
     });
@@ -2132,7 +2136,12 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       title: `${esc(name)} 리바인`,
       body: `<div class="rb-step"><span>리바인 횟수</span><button type="button" id="rbMinus">−</button><b id="rbVal">${n}</b><button type="button" id="rbPlus">+</button></div>`,
       ok: "확인", no: "취소",
-      onOk: () => { s.rebuys = n; refresh(); save(); }
+      onOk: () => {
+        s.rebuys = n;
+        const nr = noRebuySync(i);
+        refresh(); save();
+        if (nr) toast(nr === "off" ? `${name} 노리바인 미션 해제` : `${name} 노리바인 미션 다시 ✓`);
+      }
     });
     $("rbMinus").addEventListener("click", () => { n = Math.max(0, n - 1); $("rbVal").textContent = n; });
     $("rbPlus").addEventListener("click", () => { n++; $("rbVal").textContent = n; });
@@ -2408,9 +2417,35 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       Object.keys(mBoards).forEach((m) => { if (m < ms[0]) delete mBoards[m]; });   // 지난 달 것은 정리
       (rows || []).forEach((r) => { if (Array.isArray(r.items)) mBoards[r.month] = r.items; });
       saveBoards(); renderMissionBtn();
+      { const nr = applyNoRebuy(); if (nr) toast(`노리바인 미션 ${nr}명 ✓ (리바인하면 해제)`); }
       return true;
     }).catch(() => false).finally(() => { mbLoading = null; });
     return mbLoading;
+  }
+  /* 노리바인 미션: 게임 시작하면 모두 달성(✓)으로 시작, 리바인하면 해제 (리바인 횟수를 0으로 고치면 다시 ✓) */
+  const NR_RE = /(노|no|논)\s*-?\s*(리바인|리바이|rebuy|re-buy)/i;
+  function noRebuyNo() { const items = boardOf(gameMonth()); return items ? items.findIndex((t) => NR_RE.test(String(t))) + 1 : 0; }
+  function setMis(i, k, on) {
+    const s = state.seats[i], set = new Set(missionNums(s.mission));
+    if (on) set.add(k); else set.delete(k);
+    s.mission = [...set].sort((a, b) => a - b).join(",");
+    renderMissionCell(i);
+  }
+  function applyNoRebuy() {             // 게임 시작 때 한 번 (미션판이 늦게 오면 그때)
+    if (!state.start || state.end || state.nrDone) return 0;
+    const k = noRebuyNo(); if (!k) return 0;
+    state.nrDone = k;
+    let n = 0;
+    state.seats.forEach((x, i) => { if (x.name.trim() && !(x.rebuys > 0)) { setMis(i, k, true); n++; } });
+    refresh(); save();
+    return n;
+  }
+  function noRebuySync(i) {             // 리바인 횟수가 바뀐 자리
+    const k = state.nrDone; if (!k || !state.seats[i].name.trim()) return;
+    const had = missionNums(state.seats[i].mission).includes(k), want = !(state.seats[i].rebuys > 0);
+    if (had === want) return;
+    setMis(i, k, want);
+    return want ? "on" : "off";
   }
   function renderMissionBtn() { const b = $("missionBtn"); if (b) b.textContent = `📋 ${mLabel(gameMonth())} 미션판`; }
   function renderMissionCell(i) {
