@@ -172,6 +172,10 @@ body.land .mini { display: none; }   /* 가로 전체화면에선 큰 시계가 
   font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums;
 }
 .num small { font-size: 11px; font-weight: 700; color: var(--gold); line-height: 1; }
+.num .btn-tag { font-style: normal; font-size: 10px; font-weight: 900; color: #111; background: #f2f2f2; border-radius: 999px; padding: 2px 5px; line-height: 1; letter-spacing: .02em; }
+.btn-res { text-align: center; }
+.btn-res .big-seat { display: block; font-size: 44px; font-weight: 900; color: var(--gold); line-height: 1.1; }
+.btn-res .big-name { display: block; font-size: 22px; font-weight: 800; margin-top: 4px; }
 .seat input, .lv-row input {
   width: 100%; min-width: 0; background: var(--well); border: 1px solid var(--line); border-radius: 10px;
   padding: 9px 6px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; outline: 0;
@@ -909,6 +913,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     <div id="seats"></div>
   </section>
   <button class="btn-line seat-draw" id="seatDraw" type="button" hidden>🎲 자리 랜덤 뽑기 <small id="seatDrawNote">(8번 딜러는 그대로)</small></button>
+  <button class="btn-line seat-draw" id="btnDraw" type="button" hidden>🔘 버튼 자리 뽑기 <small>(딜러 자리 포함)</small></button>
 
   <div id="sheetBusted"></div>
 
@@ -1182,11 +1187,14 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   const STRUCT_KEY = "holdem-blinds-v3";
   const $ = (id) => document.getElementById(id);
 
-  const todayStr = () => {
-    const d = new Date();
+  const dateStr = (t) => {
+    const d = new Date(t);
     const w = "일월화수목금토"[d.getDay()];
     return `${d.getMonth() + 1}월 ${d.getDate()}일 (${w})`;
   };
+  const todayStr = () => dateStr(Date.now());
+  /* 기록표 날짜: 게임을 시작했으면 시작한 날, 아직이면 오늘 (기록표를 전날 만들어 두고 다음 날 써도 그날 날짜로) */
+  const gameDate = () => dateStr(state.start || Date.now());
   const blankTimer = () => ({ idx: 0, running: false, endsAt: null, remain: null, levelLen: null, dur: null, applied: {} });
   const blankState = () => ({
     date: todayStr(), day: null, table: "", start: null, end: null, timer: blankTimer(),
@@ -1567,6 +1575,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       state.start = Date.now(); state.end = null;
       startTimer(); keepAwake(true);
       $("seatDraw").hidden = true;                          // 시작하면 자리 뽑기는 끝
+      renderHeader();                                       // 날짜 = 시작한 날
       toast("게임 시작 " + hhmm(state.start));
     } else if (state.end) {
       return;
@@ -1697,6 +1706,16 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     if (!up && newDur === n0(t.dur)) return null;
     return { rank, up, newDur, oldDur: n0(t.dur) };
   }
+  /* 탈락으로 레벨 시간이 줄면(예: 6분→5분) 진행 중인 지금 레벨에서도 줄어든 만큼(1분) 바로 뺌. 휴식·시작 전 레벨은 제외, 최소 30초는 남김 */
+  function cutNow(diffMin) {
+    const t = T();
+    if (!(diffMin > 0) || fresh() || lv(t.idx).brk) return 0;
+    const rem = remaining(), cut = Math.min(diffMin * 60000, Math.max(0, rem - 30000));
+    if (cut <= 0) return 0;
+    t.levelLen = Math.max(1000, curLen() - cut);
+    if (t.running) t.endsAt -= cut; else t.remain = rem - cut;
+    return cut;
+  }
   function askOut(eff, seatNo, input) {
     const t = T(), name = state.seats[seatNo - 1].name.trim() || `${seatNo}번 자리`;
     let body = "";
@@ -1706,7 +1725,10 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         <small>지금 바로 ${esc(levelName(t.idx + 1))} 시작</small></div>`;
     }
     if (eff.newDur !== eff.oldDur) {
-      const when = eff.up ? "새 레벨부터 바로 적용" : fresh() ? "지금 레벨부터 바로 적용" : "지금 레벨은 남은 시간 그대로, 다음 레벨부터 적용";
+      const diff = eff.oldDur - eff.newDur;
+      const when = eff.up ? "새 레벨부터 바로 적용" : fresh() ? "지금 레벨부터 바로 적용"
+        : lv(t.idx).brk ? "휴식이 끝난 뒤 레벨부터 적용"
+        : `지금 레벨 남은 시간 −${fmt(diff)}분, 다음 레벨부터 ${fmt(eff.newDur)}분`;
       body += `<div class="chg"><span class="k">레벨 시간 단축</span>
         <div class="v">${fmt(eff.oldDur)}분<i>→</i><b>${fmt(eff.newDur)}분</b></div>
         <small>${when}</small></div>`;
@@ -1716,14 +1738,15 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       body, ok: "적용", no: "등수만 입력",
       onOk: () => {
         t.applied[eff.rank] = true;
-        if (eff.newDur !== eff.oldDur) setDuration(eff.newDur);
+        let cut = 0;
+        if (eff.newDur !== eff.oldDur) { if (!eff.up) cut = cutNow(eff.oldDur - eff.newDur); setDuration(eff.newDur); }
         if (eff.up) {
           t.upAt = t.idx + 1;
           setLevel(t.idx + 1);
           levelUpSound(); flash();
           bigAnnounce(lv(t.idx), levelNo(t.idx), lv(t.idx).brk ? 0 : curLen() / 60000);
         } else {
-          toast(`레벨 시간 ${fmt(eff.newDur)}분`);
+          toast(cut ? `지금 레벨 −${fmt(cut / 60000)}분 · 다음 레벨부터 ${fmt(eff.newDur)}분` : `레벨 시간 ${fmt(eff.newDur)}분`);
         }
         renderTimer(); renderStruct(); save();
       },
@@ -1933,7 +1956,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       const row = document.createElement("div");
       row.className = "seat cols" + (no === dSeat() ? " dealer" : "");
       row.innerHTML = `
-        <div class="num" title="눌러서 리바인 횟수 바꾸기">${no}${no === dSeat() ? "<small>딜러</small>" : ""}<em class="rbc" hidden></em></div>
+        <div class="num" title="눌러서 리바인 횟수 바꾸기">${no}${no === dSeat() ? "<small>딜러</small>" : ""}<i class="btn-tag" hidden>BTN</i><em class="rbc" hidden></em></div>
         <input class="in-name" id="n${i}" placeholder="이름" list="players" autocomplete="off" aria-label="${no}번 이름">
         <div class="rank-cell"><input class="in-rank" id="r${i}" placeholder="등수" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${no}번 등수"><button type="button" class="bust-btn" id="b${i}" hidden>탈락</button></div>
         <button type="button" class="in-mission" id="m${i}" aria-label="${no}번 달성한 미션"></button>
@@ -1946,7 +1969,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         row,
         name: row.querySelector("#n" + i), rank: row.querySelector("#r" + i),
         mission: row.querySelector("#m" + i), draw: row.querySelector("#d" + i),
-        total: row.querySelector(".total b"), warn: row.querySelector(".warn"), rb: row.querySelector(".num .rbc"),
+        total: row.querySelector(".total b"), warn: row.querySelector(".warn"), rb: row.querySelector(".num .rbc"), btn: row.querySelector(".num .btn-tag"),
         bust: row.querySelector(".bust-btn"), sugg: row.querySelector(".sugg")
       };
       el.name.addEventListener("input", () => { clearTimeout(el.suggT); el.suggT = setTimeout(() => renderSugg(i), 700); });
@@ -2119,6 +2142,11 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     renderSheetBusted();
     // 자리 뽑기 버튼: 게임 시작 전, 딜러 자리 말고 이름이 2명 이상일 때
     $("seatDraw").hidden = !!state.start || state.seats.filter((x, i) => i !== dSeat() - 1 && x.name.trim()).length < 2;
+    // 버튼 자리 뽑기: 아직 아무도 탈락 안 했고, 이름이 2명 이상일 때 (게임 시작 직후에도 가능)
+    const anyRank = state.seats.some((x) => x.rank !== "");
+    $("btnDraw").hidden = !!state.end || anyRank || state.seats.filter((x) => x.name.trim()).length < 2;
+    const bs = parseInt(state.btnSeat, 10);
+    if (bs && (anyRank || !state.seats[bs - 1] || !state.seats[bs - 1].name.trim())) state.btnSeat = null;   // 탈락이 나오거나 그 자리 이름을 지우면 표시 끝
     renderDealerUI();
     const counts = {};
     state.seats.forEach((s) => { if (s.rank !== "") counts[s.rank] = (counts[s.rank] || 0) + 1; });
@@ -2143,19 +2171,20 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       el.rb.hidden = false; el.rb.textContent = rb ? "R" + rb : "리바인";
       el.rb.classList.toggle("zero", !rb);
       el.row.classList.toggle("out", s.rank !== "" && s.rank !== "1");     /* 탈락한 사람은 어둡게 (1등은 그대로) */
+      el.btn.hidden = parseInt(state.btnSeat, 10) !== i + 1;
     });
     updateBustBtns();
     renderCloud();
   }
 
   /* ---------- header ---------- */
-  function renderHeader() { $("date").textContent = state.date; $("table").value = state.table; }
+  function renderHeader() { state.date = gameDate(); $("date").textContent = state.date; $("table").value = state.table; }
   $("table").addEventListener("input", (e) => { state.table = e.target.value; saveSoon(); renderCloud(); });
 
   /* ---------- copy ---------- */
   /* [날짜 나나덤 점수기록] 다음 줄부터 등수 순서로: 1등 이름 7점(5+뽑기2) — 괄호 안 앞 숫자 = 기본+등수+딜러, 뽑기 없으면 괄호 생략, 미션은 안 넣음 */
   function resultText() {
-    const day = state.date.replace(/\s*\(.\)$/, "");
+    const day = gameDate().replace(/\s*\(.\)$/, "");
     const players = state.seats
       .map((s, i) => ({ s, t: score(s, i + 1), seat: i + 1, r: parseInt(s.rank, 10) }))
       .filter((p) => p.t !== null)
@@ -2205,7 +2234,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const order = Array.from({ length: SEATS }, (_, i) => i).filter((i) => i !== D).slice(0, others.length), mixed = shuffle(others);
     const seats = Array.from({ length: SEATS }, (_, i) => i === D ? dealer : { name: "", rank: "", mission: "", draw: "", rebuys: 0 });
     order.forEach((idx, k) => { seats[idx] = mixed[k]; });
-    state.seats = seats;
+    state.seats = seats; state.btnSeat = null;
     buildSeats(); refresh(); save();
     openModal({
       title: "🎲 자리 뽑기 결과",
@@ -2216,6 +2245,24 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     afterModals(() => showUndo("자리 뽑기", () => { state.seats = before; buildSeats(); refresh(); save(); toast("뽑기 전 자리로 되돌렸어요"); }));
   }
   $("seatDraw").addEventListener("click", () => seatDraw());
+
+  /* 버튼 자리 뽑기: 이름이 적힌 자리(딜러 자리 포함) 중 한 곳을 랜덤으로. 자리 번호 옆에 BTN 표시 */
+  function btnDraw() {
+    if (!$("modal").hidden) return;
+    const list = state.seats.map((x, i) => ({ x, no: i + 1 })).filter((o) => o.x.name.trim());
+    if (list.length < 2) { toast("이름을 2명 이상 적어 주세요"); return; }
+    const pick = list[Math.floor(Math.random() * list.length)];
+    state.btnSeat = pick.no;
+    refresh(); save();
+    openModal({
+      title: "🔘 버튼 자리",
+      body: `<div class="btn-res"><span class="big-seat">${pick.no}번</span><span class="big-name">${esc(pick.x.name.trim())}${pick.no === dSeat() ? " <small>(딜러)</small>" : ""}</span></div>
+        <p style="text-align:center">${list.length}명 중에서 뽑았어요. 자리 번호 옆에 <b>BTN</b>으로 표시돼요.</p>`,
+      ok: "확인", no: "다시 뽑기", noAction: true,
+      onNo: () => setTimeout(btnDraw, 50)
+    });
+  }
+  $("btnDraw").addEventListener("click", btnDraw);
 
   /* 딜러 자리 고르기: 이름은 그대로, '딜러' 표시와 +0.5점만 그 자리로 */
   function renderDealerUI() {
@@ -2558,7 +2605,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         mission: p.s.mission.trim(), draw: drawPoints(p.s.draw), total: Math.round(p.t * 10) / 10, rebuys: p.s.rebuys || 0
       }));
     return {
-      played_on: isoDay(state.start || state.day || Date.now()),
+      played_on: isoDay(state.start || Date.now()),
       table_name: state.table.trim(),
       started_at: state.start ? new Date(state.start).toISOString() : null,
       ended_at: state.end ? new Date(state.end).toISOString() : null,
@@ -4273,7 +4320,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   function livePayload() {
     const t = T();
     return {
-      v: 1, date: state.date, table: state.table.trim(), start: state.start, end: state.end,
+      v: 1, date: gameDate(), table: state.table.trim(), start: state.start, end: state.end,
       clock: { idx: t.idx, running: !!t.running, rem: Math.round(remaining()), len: Math.round(curLen()), dur: n0(t.dur) },
       levels: struct.levels.map((x) => x.brk ? { brk: true, min: n0(x.min) } : Object.assign({ sb: n0(x.sb), bb: n0(x.bb) }, x.rebuy ? { rebuy: true } : {})),
       dealer: dSeat(),
@@ -4614,7 +4661,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   buildSeats();
   refresh();
   renderMissionBtn(); loadBoards();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadBoards(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { loadBoards(); if (!state.start) renderHeader(); } });
   renderSound();
   renderStruct();
   tick();
