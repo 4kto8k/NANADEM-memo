@@ -97,6 +97,9 @@ h1 .suit { font-size: 24px; }
 .blinds .v, .count { min-width: 0; overflow: hidden; }
 /* 글자 크기는 최대값. 블라인드가 길면(15,000 / 30,000) JS가 폭에 맞게 줄임 */
 .blinds .v { font-family: var(--num); font-size: min(17vw, 92px); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.02; letter-spacing: 0.01em; white-space: nowrap; }
+.blinds .v.ante2 { color: var(--gold); }
+.blinds .v.ante2.zero { color: var(--muted); }
+.blinds .v.ante2[hidden] { display: none; }
 .blinds .k { display: none; }
 .count {
   text-align: center; font-family: var(--num); font-size: min(33vw, 180px); font-weight: 600; line-height: 0.95;
@@ -209,6 +212,15 @@ body.land .mini { display: none; }   /* 가로 전체화면에선 큰 시계가 
 .mseg { display: flex; gap: 6px; }
 .mseg button { flex: 1; font: inherit; font-weight: 800; padding: 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--well); color: var(--chalk); }
 .mseg button.on { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+.mseg button:disabled:not(.on) { opacity: .45; }
+.st-top { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.st-info { margin: 0; font-size: 13px; color: var(--muted); }
+.st-info b { color: var(--gold); }
+.st-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; }
+.st-num input { width: 44px; text-align: center; font: inherit; font-weight: 800; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--well); color: var(--chalk); }
+.st-chk { display: inline-flex; gap: 6px; align-items: center; }
+.st-chk input { width: 18px; height: 18px; accent-color: var(--gold); }
+#struct summary small { font-size: 13px; color: var(--gold); font-weight: 700; margin: 0 auto 0 6px; }
 #meText { width: 100%; box-sizing: border-box; min-height: 220px; font: inherit; font-size: 15px; line-height: 1.6; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--well); color: var(--chalk); resize: vertical; }
 #meCnt.bad { color: var(--red); }
 .mission-btn { width: 100%; }
@@ -234,6 +246,7 @@ body.land .mini { display: none; }   /* 가로 전체화면에선 큰 시계가 
 .total b { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .total b.empty { color: #4c5a54; }
 .total small { font-size: 10px; color: var(--muted); text-align: center; line-height: 1.3; }
+.total small.tk { color: var(--gold); font-weight: 800; font-size: 11px; }
 .seat .warn { grid-column: 2 / -1; font-size: 11px; color: var(--red); }   /* 자리 줄의 경고 문구 (타이머의 .count.warn 과 섞이지 않게) */
 .seat .warn:empty { display: none; }
 /* 비슷한 이름 제안: "혹시 김철수?" */
@@ -561,6 +574,13 @@ body.has-undo .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .rk.top1 { background: var(--gold-bg); }
 .rk.top1 .no, .rk.top1 .pt { color: var(--gold); }
 .rk.top2 .no, .rk.top3 .no { color: var(--green); }
+.rank.ev .rank-head, .rank.ev .rk { grid-template-columns: 38px minmax(0, 1fr) 50px 52px 56px; padding: 0 10px; }
+.rk .tk { font-size: 18px; font-weight: 900; color: var(--gold); }
+.board-pick button { font-size: 14px; padding: 10px 6px; }
+.ev-per button { font-size: 14px; padding: 8px 6px; }
+.ev-note { margin: 0; font-size: 13px; color: var(--muted); text-align: center; line-height: 1.5; }
+.ev-note b { color: var(--gold); }
+.ge-ev .ge-head, .ge-ev .ge-row { grid-template-columns: 28px minmax(0, 1fr) 42px 46px 36px 42px; }
 .empty-note { padding: 22px 14px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; }
 h3.sub small { font-size: 12px; color: var(--faint); font-weight: 500; }
 h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted); }
@@ -805,6 +825,11 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   body.land.tablet #stage .t-info .pill, body.land.tablet #stage .t-info .t-next { font-size: max(14px, min(3.4vh, 2.1vw, 30px)); padding: 0.7vh 1.4vw; }
   body.land.tablet #stage .t-info .pill b, body.land.tablet #stage .t-info .t-next b { font-size: 1.15em; }
   body.land.tablet #stage .blinds .v { font-size: min(20vh, 11vw); }
+  /* Ante 줄이 보이면 (가로 화면) 블라인드·Ante 두 줄이 들어가게 줄이고, 시계도 조금 작게 */
+  body.land #stage .timer:has(.ante2:not([hidden])) .blinds .v { font-size: clamp(22px, 10.5vh, 64px); line-height: 1.0; }
+  body.land.tablet #stage .timer:has(.ante2:not([hidden])) .blinds .v { font-size: min(13vh, 8vw); }
+  body.land #stage .timer:has(.ante2:not([hidden])) .count { font-size: max(48px, min(30vh, calc(30vw - 50px), 220px)); }
+  body.land.tablet #stage .timer:has(.ante2:not([hidden])) .count { font-size: max(64px, min(32vh, calc(30vw - 50px), 340px)); }
   body.land.tablet #stage .blinds .ante { font-size: clamp(15px, 3.6vh, 32px); }
   body.land.tablet #stage .count { font-size: max(64px, min(40vh, calc(33vw - 50px), 420px)); }
   body.land.tablet #stage .timer:has(.cnt-badge:not([hidden])) .count { padding-right: calc(var(--sw) + 20px); }
@@ -861,7 +886,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
 
   <nav class="tabs" aria-label="화면 선택">
     <a href="#" id="tabSheet" class="on">오늘 기록표</a>
-    <a href="#ranking" id="tabRank">이번 달 랭킹</a>
+    <a href="#ranking" id="tabRank">랭킹</a>
     <a href="#tourney" id="tabTourney">여러 테이블</a>
   </nav>
 
@@ -874,6 +899,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     <div class="blinds">
       <span class="k" id="t-bk">스몰 / 빅 블라인드</span>
       <span class="v" id="t-bl">100 / 200</span>
+      <span class="v ante2" id="t-ante" hidden>Ante 0</span>
     </div>
     <div class="count paused" id="t-ct" role="timer" aria-live="off" title="1초 꾹 누르면 남은 시간 바꾸기">10:00</div>
     <div class="t-adj" aria-label="남은 시간 조절">
@@ -920,7 +946,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   <button class="btn-line mission-btn" id="missionBtn" type="button">📋 미션판</button>
 
   <div class="rule">
-    <b>당일총점</b> = 참가 기본 1점 + 등수 보너스(1등 +4, 2등 +2, 3·4등 +1) + 딜러(<span id="ruleDealer">8</span>번 자리) +0.5 + 뽑기점수
+    <b>당일총점</b> = 참가 기본 1점 + 등수 보너스(1등 +4, 2등 +2, 3·4등 +1) + 딜러(<span id="ruleDealer">8</span>번 자리) +0.5 + 뽑기점수<span id="ruleEv"></span>
   </div>
 
   <div class="cloud">
@@ -944,10 +970,19 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   </div>
 
   <details class="struct" id="struct">
-    <summary>블라인드 구조</summary>
+    <summary>블라인드 구조 <small id="stName"></small></summary>
     <div class="struct-body">
+      <div class="st-top">
+        <div class="mseg st-pick" id="stPick"></div>
+        <p class="st-info" id="stInfo"></p>
+        <div class="st-opts">
+          <label class="st-num">리바인 <input id="stRebuyMax" inputmode="numeric" maxlength="2" placeholder="∞" aria-label="한 사람 리바인 최대 횟수"> 회까지</label>
+          <label class="st-chk"><input type="checkbox" id="stFirstUp"> 첫 탈락 때 블라인드 바로 업</label>
+          <label class="st-chk"><input type="checkbox" id="stAnte"> 2명 탈락부터 Ante 0.5bb</label>
+        </div>
+      </div>
       <div>
-        <p>레벨 시간(분)이에요. 시작 시간으로 출발해서, 탈락이 나오면 그 칸의 시간으로 줄어요. <b>몇 번째 탈락인지</b>로 정해요. 윗줄은 <b>7~8명</b>, 아랫줄은 <b>6명 이하</b> 게임에 써요. 첫 탈락 때만 블라인드가 바로 한 단계 올라가요.</p>
+        <p>레벨 시간(분)이에요. 시작 시간으로 출발해서, 탈락이 나오면 그 칸의 시간으로 줄어요. <b>몇 번째 탈락인지</b>로 정해요. 윗줄은 <b>7~8명</b>, 아랫줄은 <b>6명 이하</b> 게임에 써요.</p>
         <div class="out-rule" id="durSet">
           <label class="first">시작<input id="durStart" data-d="start" inputmode="decimal" aria-label="시작 레벨 시간(분)"></label>
           <label>첫 탈락<input id="dur8" data-d="8" inputmode="decimal" aria-label="첫 탈락 뒤 레벨 시간(분)"></label>
@@ -966,7 +1001,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         <label class="all-min">지금 레벨 시간 <input id="curDur" inputmode="decimal" aria-label="지금 레벨 시간(분)"> 분</label>
         <button class="btn-line" id="curDurBtn" type="button">바꾸기</button>
       </div>
-      <p>레벨 번호를 누르면 그 레벨로 바로 넘어가요. 리바인 칸의 '마감'은 그 레벨이 끝나면 리바인이 막힌다는 뜻이에요. 구조는 전체 초기화해도 남아요.</p>
+      <p>레벨 번호를 누르면 그 레벨로 바로 넘어가요. 리바인 칸의 '마감'은 그 레벨이 끝나면 리바인이 막힌다는 뜻이에요. 구조는 전체 초기화해도 남고, 여기서 고친 내용은 위에서 고른 구조에 저장돼요.</p>
       <div class="lv-list" id="lvList"></div>
       <div class="struct-tools">
         <button class="btn-line" id="addLv" type="button">레벨 추가</button>
@@ -994,7 +1029,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
           <span class="lv-chip" id="w-lv">레벨 1</span>
           <span class="t-next" id="w-next"></span>
         </div>
-        <div class="blinds"><span class="k">스몰 / 빅 블라인드</span><span class="v" id="w-bl">100 / 200</span></div>
+        <div class="blinds"><span class="k">스몰 / 빅 블라인드</span><span class="v" id="w-bl">100 / 200</span><span class="v ante2" id="w-ante" hidden>Ante 0</span></div>
         <div class="count paused" id="w-ct" role="timer" aria-live="off">10:00</div>
         <div class="bar"><i id="w-bar"></i></div>
         <div class="t-info">
@@ -1021,13 +1056,16 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   </div>
 
   <div class="view" id="viewRank" hidden>
-    <div class="month">
+    <div class="mseg board-pick" id="boardPick"></div>
+    <div class="mseg ev-per" id="evPer" hidden></div>
+    <div class="month" id="monthNav">
       <button class="btn-side" id="mPrev" type="button" aria-label="이전 달">◀</button>
       <h2 id="mLabel">2026년 11월</h2>
       <button class="btn-side" id="mNext" type="button" aria-label="다음 달">▶</button>
     </div>
-    <section class="rank" aria-label="월간 랭킹">
-      <div class="rank-head"><span>순위</span><span>이름</span><span>게임</span><span>총점</span></div>
+    <p class="ev-note" id="evNote" hidden></p>
+    <section class="rank" id="rankSec" aria-label="랭킹">
+      <div class="rank-head" id="rankHead"><span>순위</span><span>이름</span><span>게임</span><span>총점</span></div>
       <div id="rankList"></div>
     </section>
     <div class="foot">
@@ -1035,6 +1073,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       <div class="btns">
         <button class="btn-line" id="rankReload" type="button">새로고침</button>
         <button class="btn-line" id="rankCopy" type="button">랭킹 복사</button>
+        <button class="btn-line" id="rankXlsx" type="button">엑셀 내보내기</button>
       </div>
     </div>
     <div id="rankAdmin" class="rank-admin"></div>
@@ -1203,18 +1242,52 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   });
   const L = (sb, bb, extra) => Object.assign({ sb, bb }, extra || {});
   const B = (min = 10) => ({ brk: true, min });
-  const defaultStruct = () => ({
+  /* 블라인드 구조는 여러 개(나나덤 랭크전 / 1월 이벤트게임). 구조마다 게임 종류(kind)가 있고, 종류에 따라 점수 규칙·응모권·랭킹보드가 달라짐 */
+  const EVENT_ID = "ev2701";
+  const STRUCT_INFO = {
+    rank: { name: "나나덤 랭크전", kind: "rank" },
+    [EVENT_ID]: { name: "1월 이벤트게임", kind: EVENT_ID, month: "2027-01" }      // 이 달에는 앱을 열면 기본으로 이 구조
+  };
+  const STRUCT_IDS = Object.keys(STRUCT_INFO);
+  /* 게임 종류별 규칙: 리바인 1회당 차감 점수, 응모권(1등 3 · 2등 2 · 3등 1 · 나머지 0.5), 랭킹보드 기간 */
+  const KIND = {
+    rank: { board: "나나덤 랭크전", rebuyPen: 0, tickets: false },
+    [EVENT_ID]: { board: "1월 이벤트게임", rebuyPen: 0.5, tickets: true, month: "2027-01", split: 17 }
+  };
+  const kindOf = (k) => KIND[k] || KIND.rank;
+  const ticketsFor = (rank) => { const r = parseInt(rank, 10); return r === 1 ? 3 : r === 2 ? 2 : r === 3 ? 1 : 0.5; };
+  const defaultStruct = (id = "rank") => id === EVENT_ID ? {
+    id: EVENT_ID,
+    sound: true, sndOff: {},
+    startMin: 11,
+    outMin: { 8: 7, 7: 6, 6: 6, 5: 5 },        // 1명 탈락 7분, 2명 6분, (3명 6분), 4명부터 5분
+    outMin6: { 1: 6, 2: 5 },
+    rebuyMax: 2,                               // 리바인 2회까지
+    ante: true,                                // 2명 탈락부터 스몰 앤티(BB가 0.5bb 더 냄)
+    firstUp: true,
+    info: "시작칩 3만 · 리바인 1회 4만",
+    /* 1월 이벤트 진행표: 2,000/4,000 끝나면 레지·리바인 마감, 그 뒤 10분 휴식 */
+    levels: [L(200, 400), L(300, 600), L(400, 800), L(500, 1000), L(600, 1200),
+             L(800, 1600), L(1000, 2000), L(1500, 3000), L(2000, 4000, { rebuy: true }), B(10),
+             L(3000, 6000), L(4000, 8000), L(6000, 12000), L(8000, 16000), L(10000, 20000),
+             L(15000, 30000), L(20000, 40000), L(30000, 60000), L(40000, 80000), L(50000, 100000)]
+  } : {
+    id: "rank",
     sound: true,
     sndOff: {},                                // 끈 알림 소리 (levelup, bell, minute, arrive)
     startMin: 10,                              // 시작 레벨 시간(분)
     outMin: { 8: 7, 7: 6, 6: 6, 5: 5 },        // 7~8명: 탈락 순서별 레벨 시간(분). 8=첫 탈락, 7=2번째, 6=3번째, 5=4번째부터
     outMin6: { 1: 6, 2: 5 },                     // 6명 이하 게임: 첫 탈락 6분, 2번째부터 5분
+    rebuyMax: 1,                               // 랭크전 리바인 1회까지
+    ante: false,
+    firstUp: true,                             // 첫 탈락 때 블라인드 바로 한 단계 업
+    info: "",
     /* 나나츄 홀드엄과 같은 블라인드 + 2,000/4,000 뒤 10분 휴식, 3,000/6,000 끝나면 리바인 마감 */
     levels: [L(100, 200), L(200, 400), L(300, 600), L(400, 800), L(600, 1200),
              L(800, 1600), L(1000, 2000), L(1500, 3000), L(2000, 4000), B(10),
              L(3000, 6000, { rebuy: true }), L(4000, 8000), L(6000, 12000), L(8000, 16000), L(10000, 20000),
              L(15000, 30000), L(20000, 40000), L(30000, 60000), L(40000, 80000), L(50000, 100000), L(60000, 120000)]
-  });
+  };
 
   function load(key, fallback) {
     try { const raw = localStorage.getItem(key); if (raw) return Object.assign(fallback(), JSON.parse(raw)); } catch (e) {}
@@ -1226,10 +1299,26 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   state.timer = Object.assign(blankTimer(), state.timer || {});
   /* 업데이트 전에 저장된 진행 중 게임: 첫 탈락 블라인드 업이 이미 됐으면 지금 레벨을 기준으로 (되돌리기 뒤 두 번 올리지 않게) */
   if (state.timer.upAt == null && Object.keys(state.timer.applied || {}).length) state.timer.upAt = state.timer.idx;
+  /* 구조 저장: 지금 쓰는 구조는 STRUCT_KEY(예전과 같은 자리), 모든 구조는 STRUCTS_KEY. 예전에 쓰던 구조는 '나나덤 랭크전'이 됨 */
+  const STRUCTS_KEY = "holdem-structs-v1", PICK_KEY = "holdem-struct-pick";
+  function fixStruct(x, id) {
+    const d = defaultStruct(id);
+    x = Object.assign(d, x || {});
+    x.id = id;
+    if (!Array.isArray(x.levels) || !x.levels.length) x.levels = d.levels;
+    x.outMin = Object.assign(defaultStruct(id).outMin, x.outMin || {});
+    x.outMin6 = Object.assign(defaultStruct(id).outMin6, x.outMin6 || {});
+    if (x.rebuyMax !== null && !(Number.isFinite(+x.rebuyMax) && +x.rebuyMax >= 0)) x.rebuyMax = d.rebuyMax;
+    return x;
+  }
   let struct = load(STRUCT_KEY, defaultStruct);
-  if (!Array.isArray(struct.levels) || !struct.levels.length) struct = defaultStruct();
-  struct.outMin = Object.assign(defaultStruct().outMin, struct.outMin || {});
-  struct.outMin6 = Object.assign(defaultStruct().outMin6, struct.outMin6 || {});
+  if (!STRUCT_INFO[struct.id]) struct.id = "rank";
+  struct = fixStruct(struct, struct.id);
+  let structs = (() => { try { return JSON.parse(localStorage.getItem(STRUCTS_KEY)) || {}; } catch (e) { return {}; } })();
+  structs[struct.id] = struct;
+  STRUCT_IDS.forEach((id) => { if (id !== struct.id) structs[id] = fixStruct(structs[id], id); });
+  const curKind = () => STRUCT_INFO[struct.id].kind;
+  const rebuyMax = () => (struct.rebuyMax === null || struct.rebuyMax === "" ? Infinity : Math.max(0, Math.floor(+struct.rebuyMax)));
   const startMin = () => n0(struct.startMin) > 0 ? n0(struct.startMin) : 10;
   /* 등수 → 몇 번째 탈락인지 (참가 인원 기준: 6명 게임의 6등 = 첫 탈락) */
   const outOrder = (rank) => Math.max(1, state.seats.filter((x) => isPlaying(x)).length - rank + 1);
@@ -1245,6 +1334,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
       localStorage.setItem(STRUCT_KEY, JSON.stringify(struct));
+      structs[struct.id] = struct;
+      localStorage.setItem(STRUCTS_KEY, JSON.stringify(structs));
       $("saved").textContent = "자동 저장됨 · " + hhmm(Date.now());
     } catch (e) {
       $("saved").textContent = "이 브라우저에서는 저장이 안 돼요. 창을 닫지 마세요.";
@@ -1490,6 +1581,17 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     if (w > avail) el.style.fontSize = Math.floor(max * avail / w * 0.98) + "px";
   }
   if (document.fonts) document.fonts.addEventListener("loadingdone", () => { fitGen++; });
+  /* 스몰 앤티: 앤티를 쓰는 구조에서 2명째 탈락부터 BB가 0.5bb를 더 냄 → 블라인드 아래에 (Ante 1,000), 그 전엔 Ante 0 */
+  const bustedN = () => state.seats.filter((x) => isPlaying(x) && x.rank !== "" && x.rank !== "1").length;
+  const antePhase = () => !!struct.ante && !!state.start && bustedN() >= 2;
+  const anteText = (L, on) => on && L && !L.brk ? `(Ante ${money(n0(L.bb) / 2)})` : "Ante 0";
+  function setAnte(el, show, L, on) {
+    el.hidden = !show || !L || !!L.brk;
+    if (el.hidden) return;
+    const t = anteText(L, on);
+    if (el.textContent !== t) el.textContent = t;
+    el.classList.toggle("zero", !on);
+  }
   /* 다음 블라인드 표시. 30초 전부터는 '곧 300 / 600' 주황 알약 */
   function setNext(el, next, soon) {
     const html = next ? `${soon ? "곧" : "다음"} <b>${blindText(next)}</b>` : "마지막 레벨";
@@ -1504,11 +1606,12 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     $("t-lv").textContent = chip; $("t-lv").classList.toggle("brk", !!cur.brk);
     $("t-bk").textContent = cur.brk ? "쉬는 시간" : "스몰 / 빅 블라인드";
     $("t-bl").textContent = blindText(cur);
+    setAnte($("t-ante"), !!struct.ante, cur, antePhase());
     const soon = t.running && !!next && rem <= 30000;
     setNext($("t-next"), next, soon);
     const ct = $("t-ct");
     ct.textContent = clock(rem);
-    fitText($("t-bl")); fitText(ct);
+    fitText($("t-bl")); fitText(ct); if (!$("t-ante").hidden) fitText($("t-ante"));
     ct.classList.toggle("paused", !t.running);
     ct.classList.toggle("warn", t.running && rem <= 60000);
     $("t-bar").style.width = Math.min(100, Math.max(0, 100 - (rem / curLen()) * 100)) + "%";
@@ -1545,7 +1648,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
 
     /* mini bar */
     $("m-lv").textContent = chip; $("m-lv").classList.toggle("brk", !!cur.brk);
-    $("m-bl").textContent = cur.brk ? "휴식" : blindText(cur);
+    $("m-bl").textContent = cur.brk ? "휴식" : blindText(cur) + (antePhase() ? ` (A ${money(n0(cur.bb) / 2)})` : "");
     const mc = $("m-ct");
     mc.textContent = clock(rem);
     mc.classList.toggle("paused", !t.running);
@@ -1576,6 +1679,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       startTimer(); keepAwake(true);
       $("seatDraw").hidden = true;                          // 시작하면 자리 뽑기는 끝
       renderHeader();                                       // 날짜 = 시작한 날
+      renderStructPick();                                   // 게임 중에는 구조 잠금
       const nr = applyNoRebuy();
       toast("게임 시작 " + hhmm(state.start) + (nr ? ` · 노리바인 미션 ${nr}명 ✓` : ""));
     } else if (state.end) {
@@ -1703,7 +1807,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const target = rank >= 1 && rank <= SEATS ? outMinFor(rank) : 0;
     const newDur = target > 0 ? Math.min(n0(t.dur), target) : n0(t.dur);
     /* 첫 탈락 블라인드 업은 한 번만. 단, 잘못 탈락 → 되돌리기 → ◀ 이전으로 내렸으면(지금 레벨 < 올렸던 레벨) 다시 올림 */
-    const up = outOrder(rank) === 1 && t.idx < last() && !(t.upAt != null && t.idx >= t.upAt);
+    const up = struct.firstUp !== false && outOrder(rank) === 1 && t.idx < last() && !(t.upAt != null && t.idx >= t.upAt);
     if (!up && newDur === n0(t.dur)) return null;
     return { rank, up, newDur, oldDur: n0(t.dur) };
   }
@@ -1741,6 +1845,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         t.applied[eff.rank] = true;
         let cut = 0;
         if (eff.newDur !== eff.oldDur) { if (!eff.up) cut = cutNow(eff.oldDur - eff.newDur); setDuration(eff.newDur); }
+        if (state.seats[seatNo - 1]) state.seats[seatNo - 1].fx = { old: eff.oldDur, nw: eff.newDur, cut, idx: t.idx + (eff.up ? 1 : 0) };
         if (eff.up) {
           t.upAt = t.idx + 1;
           setLevel(t.idx + 1);
@@ -1898,6 +2003,59 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     renderStruct(); renderTimer(); save();
   });
   $("addBrk").addEventListener("click", () => { struct.levels.push(B(10)); renderStruct(); renderTimer(); save(); });
+  /* ---------- 구조 고르기: 나나덤 랭크전 / 1월 이벤트게임 (게임 중에는 못 바꿈) ---------- */
+  function renderStructPick() {
+    const locked = !!state.start;
+    const h = STRUCT_IDS.map((id) => `<button type="button" data-st="${id}" class="${id === struct.id ? "on" : ""}" aria-pressed="${id === struct.id}"${locked ? " disabled" : ""}>${esc(STRUCT_INFO[id].name)}</button>`).join("");
+    if ($("stPick").innerHTML !== h) $("stPick").innerHTML = h;
+    $("stName").textContent = "· " + STRUCT_INFO[struct.id].name;
+    const K = kindOf(curKind());
+    $("stInfo").innerHTML = (locked ? "게임 중에는 구조를 바꿀 수 없어요 ('같은 멤버로 새 게임'이나 '전체 초기화' 뒤에 바꿀 수 있어요). " : "")
+      + (struct.info ? esc(struct.info) + " · " : "")
+      + `결과는 <b>${esc(K.board)}</b> 랭킹에 저장${K.rebuyPen ? ` · 리바인 1회당 −${fmt(K.rebuyPen)}점` : ""}${K.tickets ? " · 응모권 기록" : ""}`;
+    const rm = $("stRebuyMax");
+    if (document.activeElement !== rm) rm.value = rebuyMax() === Infinity ? "" : String(rebuyMax());
+    $("stFirstUp").checked = struct.firstUp !== false;
+    $("stAnte").checked = !!struct.ante;
+  }
+  function switchStruct(id, auto) {
+    if (!STRUCT_INFO[id] || id === struct.id || state.start) return false;
+    structs[struct.id] = struct;
+    const snd = { sound: struct.sound, sndOff: struct.sndOff };
+    struct = Object.assign(fixStruct(structs[id], id), snd);
+    structs[id] = struct;
+    const t = T(); t.idx = 0; t.remain = null; t.levelLen = null; t.upAt = null;
+    setDuration(startMin());
+    renderStruct(); renderDurSet(); renderTimer(); renderSound(); renderStructPick(); refresh(); save();
+    if (!auto) toast(`블라인드 구조: ${STRUCT_INFO[id].name}`);
+    return true;
+  }
+  /* 달마다 기본 구조: 1월(이벤트 달)에는 1월 이벤트게임, 그 밖에는 랭크전. 그 달 안에 직접 고른 건 그대로 둠 */
+  const defaultStructId = (m) => STRUCT_IDS.find((id) => STRUCT_INFO[id].month === m) || "rank";
+  function readPick() { try { return JSON.parse(localStorage.getItem(PICK_KEY)) || null; } catch (e) { return null; } }
+  function writePick(id) { try { localStorage.setItem(PICK_KEY, JSON.stringify({ id, month: monthOf(Date.now()) })); } catch (e) {} }
+  function autoPickStruct() {
+    if (state.start) return;
+    const m = monthOf(Date.now());
+    let pk = readPick();
+    if (!pk || pk.month !== m || !STRUCT_INFO[pk.id]) { pk = { id: defaultStructId(m) }; writePick(pk.id); }
+    if (switchStruct(pk.id, true)) toast(`이번 달 블라인드 구조: ${STRUCT_INFO[pk.id].name}`);
+  }
+  $("stPick").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-st]"); if (!b) return;
+    if (state.start) { toast("게임 중에는 구조를 바꿀 수 없어요"); return; }
+    writePick(b.dataset.st);
+    switchStruct(b.dataset.st);
+  });
+  $("stRebuyMax").addEventListener("input", (e) => {
+    const v = e.target.value.replace(/[^0-9]/g, ""); e.target.value = v;
+    struct.rebuyMax = v === "" ? null : +v;
+    renderStructPick(); saveSoon();
+  });
+  $("stRebuyMax").addEventListener("focusout", () => setTimeout(renderStructPick, 0));
+  $("stFirstUp").addEventListener("change", (e) => { struct.firstUp = e.target.checked; save(); toast(e.target.checked ? "첫 탈락 때 블라인드 바로 업" : "첫 탈락에도 블라인드 그대로"); });
+  $("stAnte").addEventListener("change", (e) => { struct.ante = e.target.checked; renderTimer(); save(); toast(e.target.checked ? "2명 탈락부터 Ante 0.5bb 표시" : "Ante 표시 안 함"); });
+
   /* ---------- 소리 설정 창: 전체 켜기/끄기, 알림마다 사용 체크, 들어보기 ---------- */
   const SOUNDS = [
     ["levelup", "블라인드 업", "레벨이 바뀔 때 · 소리는 아래에서 골라요", () => previewLevelUp()],
@@ -1942,9 +2100,11 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     return nums ? nums.reduce((a, s) => a + parseFloat(s.replace(/\s/g, "")), 0) : 0;
   }
   const isPlaying = (s) => s.name.trim() !== "" || s.rank !== "" || s.mission.trim() !== "" || s.draw.trim() !== "";
-  function score(s, seatNo, dealer) {
+  /* 당일총점 = 기본 1 + 등수 보너스 + 딜러 0.5 + 뽑기점수 − (이벤트) 리바인 1회당 0.5 */
+  function score(s, seatNo, dealer, kind) {
     if (!isPlaying(s)) return null;
-    return BASE + (RANK_BONUS[parseInt(s.rank, 10)] || 0) + (seatNo === (dealer || dSeat()) ? DEALER_BONUS : 0) + drawPoints(s.draw);
+    const pen = kindOf(kind || curKind()).rebuyPen * (Math.max(0, parseInt(s.rebuys, 10) || 0));
+    return BASE + (RANK_BONUS[parseInt(s.rank, 10)] || 0) + (seatNo === (dealer || dSeat()) ? DEALER_BONUS : 0) + drawPoints(s.draw) - pen;
   }
 
   const seatEls = [];
@@ -1962,7 +2122,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         <div class="rank-cell"><input class="in-rank" id="r${i}" placeholder="등수" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${no}번 등수"><button type="button" class="bust-btn" id="b${i}" hidden>탈락</button></div>
         <button type="button" class="in-mission" id="m${i}" aria-label="${no}번 달성한 미션"></button>
         <input class="in-draw" id="d${i}" placeholder="뽑기점수" autocomplete="off" aria-label="${no}번 뽑기점수">
-        <div class="total"><b class="empty">–</b><small>총점</small></div>
+        <div class="total"><b class="empty">–</b><small>총점</small><small class="tk" hidden></small></div>
         <div class="warn"></div>
         <div class="sugg" hidden></div>`;
       box.appendChild(row);
@@ -1970,7 +2130,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         row,
         name: row.querySelector("#n" + i), rank: row.querySelector("#r" + i),
         mission: row.querySelector("#m" + i), draw: row.querySelector("#d" + i),
-        total: row.querySelector(".total b"), warn: row.querySelector(".warn"), rb: row.querySelector(".num .rbc"), btn: row.querySelector(".num .btn-tag"),
+        total: row.querySelector(".total b"), tk: row.querySelector(".total .tk"), warn: row.querySelector(".warn"), rb: row.querySelector(".num .rbc"), btn: row.querySelector(".num .btn-tag"),
         bust: row.querySelector(".bust-btn"), sugg: row.querySelector(".sugg")
       };
       el.name.addEventListener("input", () => { clearTimeout(el.suggT); el.suggT = setTimeout(() => renderSugg(i), 700); });
@@ -2006,7 +2166,10 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   function onRank(i, rk) {
     const el = seatEls[i], no = i + 1;
     const goOut = () => { const eff = outEffect(rk); if (eff) { el.rank.blur(); askOut(eff, no, el.rank); } checkWinner(); };
-    if (rebuyOpenLocal() && rk >= 2 && rk <= SEATS) { /* 1등은 탈락이 아니라 리바인을 묻지 않음 */ el.rank.blur(); askRebuy(i, rk, goOut); } else goOut();
+    if (rebuyOpenLocal() && rk >= 2 && rk <= SEATS) {            /* 1등은 탈락이 아니라 리바인을 묻지 않음 */
+      if ((state.seats[i].rebuys || 0) >= rebuyMax()) { toast(`${state.seats[i].name.trim() || no + "번 자리"} 리바인 ${rebuyMax()}회를 다 써서 탈락`); goOut(); }
+      else { el.rank.blur(); askRebuy(i, rk, goOut); }
+    } else goOut();
   }
   /* 탈락 버튼: 아직 등수 없는 참가자 수 = 이번 탈락자의 등수 (8명이면 첫 탈락 8등) */
   const playingSeats = () => state.seats.map((s, i) => ({ s, i })).filter((x) => isPlaying(x.s));
@@ -2027,24 +2190,45 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const box = $("sheetBusted"); if (!box) return;
     const out = state.seats.map((x, i) => ({ s: x, i, r: parseInt(x.rank, 10) })).filter((x) => isPlaying(x.s) && x.r >= 2).sort((a, b) => a.r - b.r);
     const show = sheetBustOpen ? out : out.slice(0, 1);
-    const html = out.length ? `<h3 class="sub">탈락 순서 <small>${out.length}명</small></h3><div class="blist">${show.map((x) =>
-      `<div class="brow"><span class="r">${x.r}등</span><span class="nm">${esc(x.s.name.trim() || `${x.i + 1}번 자리`)}${x.s.rebuys ? ` <em class="rbc">R${x.s.rebuys}</em>` : ""} <small class="seatno">${x.i + 1}번</small></span><button type="button" class="mini-btn" data-sunbust="${x.i}">되돌리기</button></div>`).join("")}</div>${out.length > 1 ? `<button type="button" class="btn-text" id="sheetBustMore">${sheetBustOpen ? "접기" : `더 보기 (${out.length - 1}명 더)`}</button>` : ""}` : "";
+    const rbs = state.seats.map((x, i) => ({ s: x, i })).filter((x) => isPlaying(x.s) && (x.s.rebuys || 0) > 0);
+    const rbHtml = rbs.length ? `<h3 class="sub">리바인 <small>${rbs.reduce((t, x) => t + x.s.rebuys, 0)}회</small></h3><div class="blist">${rbs.map((x) =>
+      `<div class="brow"><span class="r">R${x.s.rebuys}</span><span class="nm">${esc(x.s.name.trim() || `${x.i + 1}번 자리`)} <small class="seatno">${x.i + 1}번</small></span><button type="button" class="mini-btn" data-unrb="${x.i}">되돌리기</button></div>`).join("")}</div>` : "";
+    const html = (out.length ? `<h3 class="sub">탈락 순서 <small>${out.length}명</small></h3><div class="blist">${show.map((x) =>
+      `<div class="brow"><span class="r">${x.r}등</span><span class="nm">${esc(x.s.name.trim() || `${x.i + 1}번 자리`)}${x.s.rebuys ? ` <em class="rbc">R${x.s.rebuys}</em>` : ""} <small class="seatno">${x.i + 1}번</small></span><button type="button" class="mini-btn" data-sunbust="${x.i}">되돌리기</button></div>`).join("")}</div>${out.length > 1 ? `<button type="button" class="btn-text" id="sheetBustMore">${sheetBustOpen ? "접기" : `더 보기 (${out.length - 1}명 더)`}</button>` : ""}` : "") + rbHtml;
     if (box.__html !== html) { box.innerHTML = html; box.__html = html; }
   }
   $("sheetBusted").addEventListener("click", (e) => {
     if (e.target.closest("#sheetBustMore")) { sheetBustOpen = !sheetBustOpen; renderSheetBusted(); return; }
     const b = e.target.closest("[data-sunbust]"); if (b) sheetUnbust(Number(b.dataset.sunbust));
+    const u = e.target.closest("[data-unrb]"); if (u) undoRebuy(Number(u.dataset.unrb));
   });
+  /* 리바인 되돌리기: 리바인 횟수 1 줄임 (잘못 눌렀으면). 실제로 탈락한 거면 탈락 버튼을 다시 */
+  function undoRebuy(i) {
+    const s0 = state.seats[i]; if (!(s0.rebuys > 0)) return;
+    const name = s0.name.trim() || `${i + 1}번 자리`, pen = kindOf(curKind()).rebuyPen;
+    openModal({
+      title: `${esc(name)} 리바인 되돌리기`,
+      body: `<p class="big">리바인 ${s0.rebuys}회 → ${s0.rebuys - 1}회</p><p>잘못 누른 리바인 1회를 없던 걸로 해요.${pen ? ` 빠졌던 ${fmt(pen)}점도 돌아와요.` : ""} 실제로 탈락한 거였다면 되돌린 뒤 탈락 버튼을 다시 눌러 주세요.</p>`,
+      ok: "되돌리기", no: "취소",
+      onOk: () => {
+        s0.rebuys--;
+        const nr = noRebuySync(i);
+        refresh(); renderTimer(); save();
+        toast(`${name} 리바인 ${s0.rebuys}회로 되돌렸어요${nr === "on" ? " · 노리바인 미션 다시 ✓" : ""}`);
+      }
+    });
+  }
   function sheetUnbust(i) {
     const s0 = state.seats[i], r = parseInt(s0.rank, 10);
     if (!(r >= 2)) return;
     const name = s0.name.trim() || `${i + 1}번 자리`;
     const later = state.seats.filter((x) => { const q = parseInt(x.rank, 10); return q >= 2 && q < r; }).length;
     const won = state.seats.some((x) => x.rank === "1");
+    const fx = s0.fx, fxBack = !!(fx && fx.nw !== fx.old && n0(T().dur) === fx.nw);
     openModal({
       title: `${esc(name)} 탈락 되돌리기`,
       body: `<p class="big">${r}등 탈락을 취소하고 자리로 돌아가요.</p>
-        <p>${later ? `그 뒤에 탈락한 ${later}명은 등수가 하나씩 밀려요(예: ${r - 1}등 → ${r}등). ` : ""}${won ? "1등도 다시 비워지고 게임이 이어져요. " : ""}블라인드·레벨 시간은 바뀌지 않아요. (◀ 이전으로 블라인드를 내렸다면 다음 탈락 때 다시 올릴지 물어봐요)</p>`,
+        <p>${later ? `그 뒤에 탈락한 ${later}명은 등수가 하나씩 밀려요(예: ${r - 1}등 → ${r}등). ` : ""}${won ? "1등도 다시 비워지고 게임이 이어져요. " : ""}${fxBack ? `이 탈락으로 줄었던 레벨 시간도 ${fmt(fx.nw)}분 → ${fmt(fx.old)}분으로 돌아가요${fx.cut && T().idx === fx.idx ? `(지금 레벨 +${fmt(fx.cut / 60000)}분)` : ""}. ` : "레벨 시간은 바뀌지 않아요. "}블라인드는 그대로예요(필요하면 ◀ 이전).</p>`,
       ok: "되돌리기", no: "취소",
       onOk: () => {
         state.seats.forEach((x, k) => {
@@ -2054,6 +2238,15 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
           else if (q >= 2 && q < r) x.rank = String(q + 1);
           if (seatEls[k]) seatEls[k].rank.value = x.rank;
         });
+        if (fxBack) {                                            // 줄어든 레벨 시간 복구 (같은 레벨이면 뺐던 시간도 돌려줌)
+          const t = T();
+          if (fx.cut && t.idx === fx.idx && !lv(t.idx).brk) {
+            t.levelLen = curLen() + fx.cut;
+            if (t.running) t.endsAt += fx.cut; else if (t.remain != null) t.remain += fx.cut;
+          }
+          setDuration(fx.old);
+        }
+        delete s0.fx;
         if (won && state.end) { state.end = null; toast("게임 종료도 취소했어요. 타이머를 재개하세요"); }
         else toast(`${name} 탈락을 취소했어요`);
         keepAwake(!!state.start && !state.end);
@@ -2117,9 +2310,10 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   const rebuyOpenLocal = () => !!state.start && !state.end && rebuyIdx() >= 0 && T().idx <= rebuyIdx();
   function askRebuy(i, rk, goOut) {
     const s = state.seats[i], name = s.name.trim() || `${i + 1}번 자리`, n = (s.rebuys || 0) + 1;
+    const mx = rebuyMax(), pen = kindOf(curKind()).rebuyPen;
     openModal({
       title: `${esc(name)} 탈락?`,
-      body: `<p class="big">아직 리바인 기간이에요.</p><p>${esc(blindText(lv(rebuyIdx())))} 레벨까지 리바인할 수 있어요. 리바인하면 등수를 지우고 리바인 횟수를 올려요.</p>`,
+      body: `<p class="big">아직 리바인 기간이에요.</p><p>${esc(blindText(lv(rebuyIdx())))} 레벨까지 리바인할 수 있어요${mx < Infinity ? ` (한 사람 ${mx}회까지, 지금 ${n - 1}회 함)` : ""}. 리바인하면 등수를 지우고 리바인 횟수를 올려요.${pen ? ` 리바인 1회마다 ${fmt(pen)}점 빠져요.` : ""}</p>`,
       ok: `리바인 (${n}회째)`, no: `${rk}등 탈락 확정`, noAction: true,
       onOk: () => {
         s.rebuys = n; s.rank = ""; seatEls[i].rank.value = "";
@@ -2144,7 +2338,10 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       }
     });
     $("rbMinus").addEventListener("click", () => { n = Math.max(0, n - 1); $("rbVal").textContent = n; });
-    $("rbPlus").addEventListener("click", () => { n++; $("rbVal").textContent = n; });
+    $("rbPlus").addEventListener("click", () => {
+      if (n >= rebuyMax()) { toast(`리바인은 ${rebuyMax()}회까지예요 (블라인드 구조에서 바꿀 수 있어요)`); return; }
+      n++; $("rbVal").textContent = n;
+    });
   }
 
   function refresh() {
@@ -2164,6 +2361,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       const t = score(s, i + 1);
       el.total.textContent = t === null ? "–" : fmt(t);
       el.total.classList.toggle("empty", t === null);
+      { const showTk = kindOf(curKind()).tickets && t !== null && s.rank !== "";
+        el.tk.hidden = !showTk; if (showTk) el.tk.textContent = `🎟 ${fmt(ticketsFor(s.rank))}`; }
 
       const msgs = [];
       const r = parseInt(s.rank, 10);
@@ -2198,11 +2397,12 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       .map((s, i) => ({ s, t: score(s, i + 1), seat: i + 1, r: parseInt(s.rank, 10) }))
       .filter((p) => p.t !== null)
       .sort((a, b) => (a.r || 99) - (b.r || 99) || a.seat - b.seat);
-    const lines = [`[${day} 나나덤 점수기록]`];
+    const K = kindOf(curKind());
+    const lines = [K.tickets ? `[${day} ${K.board} 점수기록]` : `[${day} 나나덤 점수기록]`];
     players.forEach((p) => {
       const parts = [p.r ? `${p.r}등` : "등수없음", p.s.name.trim() || `${p.seat}번자리`];
       const dr = drawPoints(p.s.draw);
-      lines.push(`${parts.join(" ")} ${fmt(p.t)}점${dr ? `(${fmt(p.t - dr)}+뽑기${fmt(dr)})` : ""}`);
+      lines.push(`${parts.join(" ")} ${fmt(p.t)}점${dr ? `(${fmt(p.t - dr)}+뽑기${fmt(dr)})` : ""}${K.tickets ? ` · 응모권 ${fmt(ticketsFor(p.s.rank))}` : ""}`);
     });
     return lines.join("\n");
   }
@@ -2279,6 +2479,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     $("dealerBtn").textContent = `${d}번`;
     $("seatDrawNote").textContent = `(${d}번 딜러는 그대로)`;
     $("ruleDealer").textContent = d;
+    { const K = kindOf(curKind()), h = (K.rebuyPen ? ` − 리바인 1회당 ${fmt(K.rebuyPen)}` : "") + (K.tickets ? `<br><b>응모권</b> = 1등 3 · 2등 2 · 3등 1 · 나머지 0.5` : "");
+      if ($("ruleEv").innerHTML !== h) $("ruleEv").innerHTML = h; }
   }
   function openDealerPick() {
     if (!$("modal").hidden) return;
@@ -2319,7 +2521,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     keepAwake(false);
     $("fallback").hidden = true;
     state.day = isoDay(Date.now());
-    renderHeader(); buildSeats(); refresh(); renderTimer(); renderStruct();
+    renderHeader(); buildSeats(); refresh(); renderTimer(); renderStruct(); renderStructPick(); autoPickStruct();
     save(); toast("초기화했어요");
   }));
   /* 같은 멤버로 새 게임: 이름(과 테이블 이름)만 남기고 미션번호·등수·뽑기·타이머·저장 상태는 새로 */
@@ -2333,14 +2535,14 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     keepAwake(false);
     $("fallback").hidden = true;
     state.day = isoDay(Date.now());
-    renderHeader(); buildSeats(); refresh(); renderTimer(); renderStruct();
+    renderHeader(); buildSeats(); refresh(); renderTimer(); renderStruct(); renderStructPick(); autoPickStruct();
     save(); toast("같은 멤버로 새 게임을 준비했어요. 자리를 섞으려면 🎲 자리 랜덤 뽑기");
   }));
   twoTap($("structReset"), "기본 구조로", "한 번 더 누르면 되돌려요", () => {
-    struct = defaultStruct(); T().idx = Math.min(T().idx, last());
+    struct = Object.assign(defaultStruct(struct.id), { sound: struct.sound, sndOff: struct.sndOff }); T().idx = Math.min(T().idx, last());
     if (fresh()) T().levelLen = null;
     if (!state.start) setDuration(startMin());
-    renderStruct(); renderDurSet(); renderTimer(); renderSound(); save(); toast("기본 구조로 되돌렸어요");
+    renderStruct(); renderDurSet(); renderTimer(); renderSound(); renderStructPick(); refresh(); save(); toast(`${STRUCT_INFO[struct.id].name} 기본 구조로 되돌렸어요`);
   });
 
   /* ---------- 탈락 직후 되돌리기 바 (10초) ---------- */
@@ -2637,7 +2839,8 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       .filter((p) => p.t !== null)
       .map((p) => ({
         seat: p.i + 1, player: normName(p.s.name), rank: parseInt(p.s.rank, 10) || null,
-        mission: p.s.mission.trim(), draw: drawPoints(p.s.draw), total: Math.round(p.t * 10) / 10, rebuys: p.s.rebuys || 0
+        mission: p.s.mission.trim(), draw: drawPoints(p.s.draw), total: Math.round(p.t * 10) / 10, rebuys: p.s.rebuys || 0,
+        tickets: kindOf(curKind()).tickets ? ticketsFor(p.s.rank) : 0
       }));
     return {
       played_on: isoDay(state.start || Date.now()),
@@ -2645,14 +2848,18 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       started_at: state.start ? new Date(state.start).toISOString() : null,
       ended_at: state.end ? new Date(state.end).toISOString() : null,
       dealer_seat: dSeat(),
+      kind: curKind(),
       results
     };
   }
-  const sigOf = (p) => JSON.stringify([p.played_on, p.table_name, p.results]);
+  /* 랭크전은 예전 저장본과 같은 모양(업데이트 전에 저장한 게임이 '바뀜'으로 보이지 않게): kind·tickets는 이벤트만 */
+  const sigOf = (p) => JSON.stringify(p.kind && p.kind !== "rank" ? [p.played_on, p.table_name, p.results, p.kind]
+    : [p.played_on, p.table_name, p.results.map((r) => { const { tickets, ...rest } = r; return rest; })]);
+  const boardName = () => kindOf(curKind()).board;
   function renderCloud() {
     const b = $("saveBtn"), st = $("cloudStatus");
     if (!state.savedId) {
-      b.textContent = "결과 저장 · 랭킹에 올리기"; b.classList.remove("done");
+      b.textContent = curKind() === "rank" ? "결과 저장 · 랭킹에 올리기" : `결과 저장 · ${boardName()} 랭킹에 올리기`; b.classList.remove("done");
       st.textContent = "게임이 끝나면 눌러 주세요. 딜러 비밀번호가 필요해요.";
     } else if (state.savedSig === sigOf(payload())) {
       b.textContent = "랭킹에 저장됨 · " + hhmm(state.savedAt); b.classList.add("done");
@@ -2675,7 +2882,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const sorted = [...p.results].sort((a, b) => (a.rank || 99) - (b.rank || 99) || a.seat - b.seat);
     const unranked = p.results.filter((r) => !r.rank).length;
     let body = `<ul class="res-list">${sorted.map((r) =>
-      `<li>${r.rank ? r.rank + "등" : "등수없음"} ${esc(r.player)} · ${fmt(r.total)}점</li>`).join("")}</ul>`;
+      `<li>${r.rank ? r.rank + "등" : "등수없음"} ${esc(r.player)} · ${fmt(r.total)}점${kindOf(p.kind).tickets ? ` · 🎟 ${fmt(r.tickets)}` : ""}</li>`).join("")}</ul><p>저장할 랭킹보드: <b>${esc(kindOf(p.kind).board)}</b></p>`;
     if (unranked) body += `<p>등수가 비어 있는 사람이 ${unranked}명 있어요. 점수는 그대로 랭킹에 더해져요.</p>`;
     const sims = state.seats.map((x, i) => ({ x, l: nameSuggest(i) })).filter((y) => y.l.length);
     if (sims.length) body += `<p class="warn-note">⚠ 예전 기록에 비슷한 이름이 있어요. 같은 사람이면 취소하고 이름을 고친 뒤 저장하세요.<br>${sims.map((y) => `${esc(normName(y.x.name))} → ${y.l.map((z) => esc(z.name)).join(" / ")}?`).join("<br>")}</p>`;
@@ -2695,6 +2902,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         if (!res) return;
         state.savedId = res.id; state.savedAt = Date.now(); state.savedSig = sigOf(p);
         save(); renderCloud(); rankStale = true; loadNames();
+        rankBoard = p.kind || "rank";
+        if (isEv()) evPer = perOf(p.played_on, kindOf(rankBoard));
+        else { rankY = +p.played_on.slice(0, 4); rankM = +p.played_on.slice(5, 7); }
         toast("저장했어요. 랭킹에 반영됐어요");
       }
     });
@@ -2751,11 +2961,46 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
 
   /* ---------- 월간 랭킹 ---------- */
   const now0 = new Date();
-  let rankY = now0.getFullYear(), rankM = now0.getMonth() + 1, rankStale = true, rankRows = [], rankGames = [];
-  const monthLabel = () => `${rankY}년 ${rankM}월`;
+  let rankY = now0.getFullYear(), rankM = now0.getMonth() + 1, rankStale = true, rankRows = [], rankGames = [], rankAll = [];
+  /* 랭킹보드: 나나덤 랭크전(월별) / 이벤트(기간별: 1~17일 점수, 18~말일은 점수 새로 · 응모권은 1일부터 누적) */
+  const evDefaultPer = (K) => { const m = monthOf(Date.now()); return m < K.month ? 1 : m > K.month ? 2 : (new Date().getDate() <= K.split ? 1 : 2); };
+  let rankBoard = defaultStructId(monthOf(Date.now())) !== "rank" ? STRUCT_INFO[defaultStructId(monthOf(Date.now()))].kind : "rank";
+  let evPer = evDefaultPer(kindOf(rankBoard === "rank" ? EVENT_ID : rankBoard));
+  const isEv = () => rankBoard !== "rank";
+  const evDays = (K) => { const last = new Date(+K.month.slice(0, 4), +K.month.slice(5), 0).getDate(); return [`${+K.month.slice(5)}월 1일~${K.split}일`, `${+K.month.slice(5)}월 ${K.split + 1}일~${last}일`]; };
+  const perOf = (day, K) => (+day.slice(8, 10) <= K.split ? 1 : 2);
+  const monthLabel = () => isEv() ? `${kindOf(rankBoard).board} · ${evDays(kindOf(rankBoard))[evPer - 1]}` : `${rankY}년 ${rankM}월`;
   /* 지난달은 최종 순위만 (게임 기록은 관리자 수정 때만). 기록·수정·삭제는 서버에서도 막힘 */
-  const rankPast = () => { const c = new Date(); return rankY * 12 + rankM < c.getFullYear() * 12 + c.getMonth() + 1; };
-  const rankRange = () => ({ from_day: `${rankY}-${pad(rankM)}-01`, to_day: rankM === 12 ? `${rankY + 1}-01-01` : `${rankY}-${pad(rankM + 1)}-01` });
+  const rankPast = () => { const c = new Date(); if (isEv()) return monthOf(Date.now()) > kindOf(rankBoard).month; return rankY * 12 + rankM < c.getFullYear() * 12 + c.getMonth() + 1; };
+  const rankRange = () => isEv() ? { from_day: `${kindOf(rankBoard).month}-01`, to_day: `${addMonth(kindOf(rankBoard).month, 1)}-01` }
+    : { from_day: `${rankY}-${pad(rankM)}-01`, to_day: rankM === 12 ? `${rankY + 1}-01-01` : `${rankY}-${pad(rankM + 1)}-01` };
+  const rankMonthWord = () => isEv() ? `${+kindOf(rankBoard).month.slice(5)}월` : `${rankM}월`;
+  function renderBoardPick() {
+    const boards = ["rank"].concat(STRUCT_IDS.map((id) => STRUCT_INFO[id].kind).filter((k) => k !== "rank"));
+    const h = boards.map((k) => `<button type="button" data-board="${k}" class="${k === rankBoard ? "on" : ""}" aria-pressed="${k === rankBoard}">${esc(kindOf(k).board)}</button>`).join("");
+    if ($("boardPick").innerHTML !== h) $("boardPick").innerHTML = h;
+    $("monthNav").hidden = isEv();
+    $("evPer").hidden = !isEv();
+    $("rankSec").classList.toggle("ev", isEv());
+    $("rankHead").innerHTML = isEv() ? `<span>순위</span><span>이름</span><span>게임</span><span>점수</span><span>응모권</span>` : `<span>순위</span><span>이름</span><span>게임</span><span>총점</span>`;
+    if (isEv()) {
+      const K = kindOf(rankBoard), d = evDays(K);
+      const ph = d.map((t, i) => `<button type="button" data-per="${i + 1}" class="${evPer === i + 1 ? "on" : ""}" aria-pressed="${evPer === i + 1}">${t}</button>`).join("");
+      if ($("evPer").innerHTML !== ph) $("evPer").innerHTML = ph;
+      $("evNote").hidden = false;
+      $("evNote").innerHTML = evPer === 1 ? `점수·응모권: <b>${d[0]}</b>` : `점수는 <b>${K.split + 1}일부터 새로</b>, 응모권은 <b>1일부터 누적</b>`;
+    } else $("evNote").hidden = true;
+  }
+  $("boardPick").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-board]"); if (!b || b.dataset.board === rankBoard) return;
+    rankBoard = b.dataset.board; rankEdit = rankEdit && true;
+    if (isEv()) evPer = evDefaultPer(kindOf(rankBoard));
+    loadRank();
+  });
+  $("evPer").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-per]"); if (!b) return;
+    evPer = +b.dataset.per; aggregateRank(); renderBoardPick(); renderRank();
+  });
   let rankEdit = false;
   function shiftMonth(d) {
     rankM += d;
@@ -2768,38 +3013,51 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
 
   async function loadRank() {
     rankStale = false;
-    $("mLabel").textContent = monthLabel();
+    renderBoardPick();
+    $("mLabel").textContent = `${rankY}년 ${rankM}월`;
     const cur = new Date();
     $("mNext").disabled = rankY > cur.getFullYear() || (rankY === cur.getFullYear() && rankM >= cur.getMonth() + 1);
     $("rankStatus").textContent = "불러오는 중…";
-    const from = `${rankY}-${pad(rankM)}-01`;
-    const to = rankM === 12 ? `${rankY + 1}-01-01` : `${rankY}-${pad(rankM + 1)}-01`;
-    const want = monthLabel();
+    const { from_day: from, to_day: to } = rankRange();
+    const want = rankBoard + "|" + from;
     let games;
     try {
-      games = await sb(`holdem_games?select=id,played_on,table_name,created_at,dealer_seat,holdem_results(id,seat,player,rank,mission,draw,total,rebuys)` +
-        `&played_on=gte.${from}&played_on=lt.${to}&order=played_on.desc,created_at.desc`);
+      games = await sb(`holdem_games?select=id,played_on,table_name,created_at,dealer_seat,kind,holdem_results(id,seat,player,rank,mission,draw,total,rebuys,tickets)` +
+        `&kind=eq.${rankBoard}&played_on=gte.${from}&played_on=lt.${to}&order=played_on.desc,created_at.desc`);
     } catch (e) {
-      if (want !== monthLabel()) return;
+      if (want !== rankBoard + "|" + rankRange().from_day) return;
       $("rankStatus").textContent = "불러오지 못했어요. 인터넷 연결을 확인하고 새로고침을 눌러 주세요.";
       return;
     }
-    if (want !== monthLabel()) return;          // 그 사이 다른 달로 넘어감
-    rankGames = games;
-    const map = new Map();
-    games.forEach((g) => g.holdem_results.forEach((r) => {
-      /* 띄어쓰기는 무시하고 같은 사람으로 묶음 ("김철수", "김 철수", "김철수 " 모두 하나). 표시는 가장 많이 쓴 모양으로 */
-      const shown = normName(r.player), key = shown.replace(/\s+/g, "").toLowerCase();
-      const p = map.get(key) || { name: shown, total: 0, games: 0, wins: 0, spell: {} };
-      p.total += Number(r.total) || 0; p.games++; if (r.rank === 1) p.wins++;
-      p.spell[shown] = (p.spell[shown] || 0) + 1;
-      p.name = Object.keys(p.spell).sort((x, y) => p.spell[y] - p.spell[x] || x.length - y.length)[0];
-      map.set(key, p);
-    }));
-    rankRows = [...map.values()].sort((a, b) => b.total - a.total || a.games - b.games || b.wins - a.wins || a.name.localeCompare(b.name, "ko"));   // 동점이면 같은 순위, 게임 수가 적은 사람을 위에
-    rankRows.forEach((p, i) => { p.no = i > 0 && Math.abs(p.total - rankRows[i - 1].total) < 1e-9 ? rankRows[i - 1].no : i + 1; });
+    if (want !== rankBoard + "|" + rankRange().from_day) return;          // 그 사이 다른 달·보드로 넘어감
+    rankAll = games;
+    aggregateRank();
     renderRank();
-    $("rankStatus").textContent = `게임 ${games.length}판 · ${rankRows.length}명 · ${hhmm(Date.now())} 기준`;
+  }
+  /* 사람별 합계. 이벤트: 고른 기간의 점수·게임, 응모권은 1기간=1~17일, 2기간=1일부터 전부 */
+  function aggregateRank() {
+    const ev = isEv(), K = kindOf(rankBoard);
+    rankGames = ev ? rankAll.filter((g) => perOf(g.played_on, K) === evPer) : rankAll;
+    const map = new Map();
+    rankAll.forEach((g) => {
+      const inPer = !ev || perOf(g.played_on, K) === evPer, tkOk = !ev || evPer === 2 || perOf(g.played_on, K) === 1;
+      if (!inPer && !tkOk) return;
+      g.holdem_results.forEach((r) => {
+        /* 띄어쓰기는 무시하고 같은 사람으로 묶음 ("김철수", "김 철수", "김철수 " 모두 하나). 표시는 가장 많이 쓴 모양으로 */
+        const shown = normName(r.player), key = shown.replace(/\s+/g, "").toLowerCase();
+        const p = map.get(key) || { name: shown, total: 0, games: 0, wins: 0, tk: 0, spell: {} };
+        if (inPer) { p.total += Number(r.total) || 0; p.games++; if (r.rank === 1) p.wins++; }
+        if (tkOk) p.tk += Number(r.tickets) || 0;
+        p.spell[shown] = (p.spell[shown] || 0) + 1;
+        p.name = Object.keys(p.spell).sort((x, y) => p.spell[y] - p.spell[x] || x.length - y.length)[0];
+        map.set(key, p);
+      });
+    });
+    const tie = (a, b) => Math.abs(a.total - b.total) < 1e-9 && (!ev || Math.abs(a.tk - b.tk) < 1e-9);
+    rankRows = [...map.values()].filter((p) => p.games > 0 || (ev && p.tk > 0))
+      .sort((a, b) => b.total - a.total || (ev ? b.tk - a.tk : 0) || a.games - b.games || b.wins - a.wins || a.name.localeCompare(b.name, "ko"));   // 동점이면 같은 순위, 게임 수가 적은 사람을 위에
+    rankRows.forEach((p, i) => { p.no = i > 0 && tie(p, rankRows[i - 1]) ? rankRows[i - 1].no : i + 1; });
+    $("rankStatus").textContent = `게임 ${rankGames.length}판 · ${rankRows.length}명 · ${hhmm(Date.now())} 기준`;
   }
   function renderRank() {
     const past = rankPast(), showGames = !past || rankEdit;
@@ -2808,21 +3066,21 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
         <span class="no">${p.no}</span>
         <span class="nm">${esc(p.name)}${rankEdit ? ` <em class="ren">✎</em>` : ""}</span>
         <span class="gm">${p.games}게임${p.wins ? `<br>1등 ${p.wins}회` : ""}</span>
-        <span class="pt">${fmt(p.total)}</span>
+        <span class="pt">${fmt(p.total)}</span>${isEv() ? `<span class="tk">${fmt(p.tk)}</span>` : ""}
       </div>`).join("")
-      : `<div class="empty-note">${monthLabel()} 기록이 ${past ? "없어요." : "아직 없어요.<br>오늘 기록표에서 게임이 끝난 뒤 '결과 저장'을 누르면 여기에 쌓여요."}</div>`;
+      : `<div class="empty-note">${esc(monthLabel())} 기록이 ${past ? "없어요." : `아직 없어요.<br>오늘 기록표에서 ${isEv() ? `블라인드 구조를 '${esc(kindOf(rankBoard).board)}'로 골라 게임한 뒤` : "게임이 끝난 뒤"} '결과 저장'을 누르면 여기에 쌓여요.`}</div>`;
     const sim = rankEdit ? rankSimilar() : [];
     $("rankAdmin").innerHTML = rankEdit
-      ? `${sim.length ? `<div class="sim-box"><b>비슷한 이름 (같은 사람이면 합치세요)</b><div class="row">${sim.map((x, i) => `<button type="button" data-sim="${i}">${esc(x.from.name)} → ${esc(x.to.name)}</button>`).join("")}</div></div>` : ""}<div class="adm-note"><b>관리자 수정 중</b><span>이름을 누르면 ${rankM}월 기록에서 이름을 바꾸거나 다른 이름과 합칠 수 있어요. 게임 기록은 아래에서 고치기·지우기.</span><button type="button" class="btn-line" id="rankEditDone">수정 끝</button></div>`
+      ? `${sim.length ? `<div class="sim-box"><b>비슷한 이름 (같은 사람이면 합치세요)</b><div class="row">${sim.map((x, i) => `<button type="button" data-sim="${i}">${esc(x.from.name)} → ${esc(x.to.name)}</button>`).join("")}</div></div>` : ""}<div class="adm-note"><b>관리자 수정 중</b><span>이름을 누르면 ${rankMonthWord()} 기록에서 이름을 바꾸거나 다른 이름과 합칠 수 있어요. 게임 기록은 아래에서 고치기·지우기.</span><button type="button" class="btn-line" id="rankEditDone">수정 끝</button></div>`
       : `${past ? `<p class="past-note">지난달은 <b>최종 순위</b>만 볼 수 있어요.</p>` : ""}<button type="button" class="btn-text" id="rankEditBtn">관리자 수정</button>`;
     $("gameHead").hidden = $("gameList").hidden = !showGames;
-    $("gameHead").textContent = past ? `${rankM}월 게임 기록` : "이번 달 게임 기록";
+    $("gameHead").textContent = isEv() ? `${evDays(kindOf(rankBoard))[evPer - 1]} 게임 기록` : past ? `${rankM}월 게임 기록` : "이번 달 게임 기록";
     if (!showGames) { $("gameList").innerHTML = ""; return; }
     $("gameList").innerHTML = rankGames.map((g) => {
       const rs = [...g.holdem_results].sort((a, b) => (a.rank || 99) - (b.rank || 99) || (a.seat || 0) - (b.seat || 0));
       return `<div class="game">
         <div class="game-top"><b>${dayLabel(g.played_on)}${g.table_name ? " · " + esc(g.table_name) : ""}</b><span>${rs.length}명</span></div>
-        <ol>${rs.map((r) => `<li><span class="r">${r.rank ? r.rank + "등" : "–"}</span><span>${esc(r.player)}${r.rebuys ? ` <em class="rbc">R${r.rebuys}</em>` : ""}${r.mission ? ` <span class="r">미션 ${esc(r.mission)}</span>` : ""}</span><span class="t">${fmt(Number(r.total))}점</span></li>`).join("")}</ol>
+        <ol>${rs.map((r) => `<li><span class="r">${r.rank ? r.rank + "등" : "–"}</span><span>${esc(r.player)}${r.rebuys ? ` <em class="rbc">R${r.rebuys}</em>` : ""}${r.mission ? ` <span class="r">미션 ${esc(r.mission)}</span>` : ""}</span><span class="t">${fmt(Number(r.total))}점${kindOf(g.kind).tickets ? ` · 🎟${fmt(Number(r.tickets) || 0)}` : ""}</span></li>`).join("")}</ol>
         ${rankEdit ? `<div class="gm-adm"><button class="btn-line" type="button" data-edit-game="${g.id}">고치기</button><button class="btn-line danger" type="button" data-del-game="${g.id}">지우기</button></div>`
           : `<button class="del" type="button" data-del-game="${g.id}">이 게임 기록 지우기</button>`}
       </div>`;
@@ -2902,7 +3160,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const others = rankRows.filter((x) => x !== p).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
     openModal({
       title: `이름 바꾸기 · 합치기`,
-      body: `<p>${rankM}월 기록에서 <b>${esc(p.name)}</b> (${p.games}게임 · ${fmt(p.total)}점)의 이름을 바꿔요.</p>
+      body: `<p>${rankMonthWord()} 기록에서 <b>${esc(p.name)}</b> (${p.games}게임 · ${fmt(p.total)}점)의 이름을 바꿔요.</p>
         <p>이미 랭킹에 있는 이름을 적으면 <b>그 사람으로 합쳐져요.</b></p>
         <input id="rnTo" class="pin-in" list="rnNames" value="${esc(preset || p.name)}" autocomplete="off" aria-label="새 이름"><datalist id="rnNames">${others}</datalist>`,
       ok: "바꾸기", no: "취소",
@@ -2927,21 +3185,23 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   /* 게임 기록 고치기: 이름·등수·뽑기점수 → 총점은 같은 규칙으로 다시 계산 */
   function openGameEdit(g, draft) {
     const rows = draft || [...g.holdem_results].sort((a, b) => (a.seat || 99) - (b.seat || 99))
-      .map((r) => ({ seat: r.seat, player: r.player, rank: r.rank ? String(r.rank) : "", draw: Number(r.draw) ? String(Number(r.draw)) : "", mission: r.mission || "", rebuys: r.rebuys || 0 }));
+      .map((r) => ({ seat: r.seat, player: r.player, rank: r.rank ? String(r.rank) : "", draw: Number(r.draw) ? String(Number(r.draw)) : "", mission: r.mission || "", rebuys: String(r.rebuys || 0) }));
     const gd = g.dealer_seat || 4;                 // 그 게임의 딜러 자리 (예전 게임은 4번)
-    const tot = (r) => score({ name: r.player || "x", rank: r.rank, mission: "", draw: r.draw }, r.seat, gd);
+    const gk = g.kind || "rank", GK = kindOf(gk), ev = GK.tickets || GK.rebuyPen > 0;
+    const tot = (r) => score({ name: r.player || "x", rank: r.rank, mission: "", draw: r.draw, rebuys: r.rebuys }, r.seat, gd, gk);
     openModal({
       title: `${dayLabel(g.played_on)}${g.table_name ? " · " + esc(g.table_name) : ""} 고치기`,
-      body: `<div class="ge-head"><span>자리</span><span>이름</span><span>등수</span><span>뽑기</span><span>총점</span></div>
+      body: `<div class="${ev ? "ge-ev" : ""}"><div class="ge-head"><span>자리</span><span>이름</span><span>등수</span><span>뽑기</span>${ev ? "<span>리바인</span>" : ""}<span>총점</span></div>
         ${rows.map((r, i) => `<div class="ge-row" data-i="${i}"><span class="s">${r.seat || "-"}${r.seat === gd ? "<small>딜러</small>" : ""}</span>
           <input data-k="player" value="${esc(r.player)}" aria-label="이름" autocomplete="off">
           <input data-k="rank" value="${esc(r.rank)}" inputmode="numeric" maxlength="2" aria-label="등수">
           <input data-k="draw" value="${esc(r.draw)}" aria-label="뽑기점수" placeholder="0">
-          <b class="t">${fmt(tot(r))}</b></div>`).join("")}
-        <p>총점은 등수·딜러·뽑기점수로 다시 계산돼요.</p>`,
+          ${ev ? `<input data-k="rebuys" value="${esc(r.rebuys)}" inputmode="numeric" maxlength="1" aria-label="리바인 횟수">` : ""}
+          <b class="t">${fmt(tot(r))}</b></div>`).join("")}</div>
+        <p>총점은 등수·딜러·뽑기점수${GK.rebuyPen ? `·리바인(1회 −${fmt(GK.rebuyPen)})` : ""}로 다시 계산돼요.${GK.tickets ? " 응모권은 등수로 다시 정해요." : ""}</p>`,
       ok: "저장", no: "취소",
       onOk: async () => {
-        const res = rows.map((r) => ({ seat: r.seat, player: normName(r.player), rank: parseInt(r.rank, 10) || null, mission: r.mission, draw: drawPoints(r.draw), total: Math.round(tot(r) * 10) / 10, rebuys: r.rebuys }));
+        const res = rows.map((r) => ({ seat: r.seat, player: normName(r.player), rank: parseInt(r.rank, 10) || null, mission: r.mission, draw: drawPoints(r.draw), total: Math.round(tot(r) * 10) / 10, rebuys: parseInt(r.rebuys, 10) || 0, tickets: GK.tickets ? ticketsFor(r.rank) : 0 }));
         const ranks = res.map((r) => r.rank).filter(Boolean);
         if (res.some((r) => !r.player)) { toast("이름이 빈 칸이 있어요"); openGameEdit(g, rows); return; }
         if (new Set(ranks).size !== ranks.length) { toast("등수가 겹쳐요"); openGameEdit(g, rows); return; }
@@ -2954,20 +3214,89 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   $("mBody").addEventListener("input", (e) => {
     const row = e.target.closest(".ge-row"); if (!row || !geEdit) return;
     const r = geEdit.rows[Number(row.dataset.i)]; if (!r) return;
-    if (e.target.dataset.k === "rank") e.target.value = e.target.value.replace(/[^0-9]/g, "");
+    if (e.target.dataset.k === "rank" || e.target.dataset.k === "rebuys") e.target.value = e.target.value.replace(/[^0-9]/g, "");
     r[e.target.dataset.k] = e.target.value;
     row.querySelector(".t").textContent = fmt(geEdit.tot(r));
   });
   $("rankCopy").addEventListener("click", () => {
     if (!rankRows.length) { toast("복사할 랭킹이 없어요"); return; }
-    const text = [`[${monthLabel()} 나나덤 랭킹]`]
-      .concat(rankRows.map((p) => `${p.no}위 ${p.name} ${fmt(p.total)}점 (${p.games}게임${p.wins ? ", 1등 " + p.wins + "회" : ""})`))
+    const text = (isEv() ? [`[${monthLabel()} 랭킹]`].concat(evPer === 2 ? [`(점수는 ${kindOf(rankBoard).split + 1}일부터, 응모권은 1일부터 누적)`] : []) : [`[${monthLabel()} 나나덤 랭킹]`])
+      .concat(rankRows.map((p) => `${p.no}위 ${p.name} ${fmt(p.total)}점${isEv() ? ` · 응모권 ${fmt(p.tk)}` : ""} (${p.games}게임${p.wins ? ", 1등 " + p.wins + "회" : ""})`))
       .join("\n");
     const fallback = () => {
       $("fallback").hidden = false; route(true);
       const ta = $("fallbackText"); ta.value = text; ta.focus(); ta.select();
     };
     try { navigator.clipboard.writeText(text).then(() => toast("랭킹을 복사했어요"), fallback); } catch (e) { fallback(); }
+  });
+
+  /* ---------- 엑셀 내보내기 (.xlsx를 직접 만듦: 압축 없는 zip + 시트 XML) ---------- */
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zipStore(files) {
+    const enc = new TextEncoder(), parts = [], cen = [];
+    let off = 0;
+    const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    files.forEach((f) => {
+      const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+      const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(33), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+      const lh = new Uint8Array([...u32(0x04034b50), ...common]);
+      parts.push(lh, name, data);
+      cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+      off += lh.length + name.length + data.length;
+    });
+    const cenLen = cen.reduce((t, x) => t + x.length, 0);
+    const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cenLen), ...u32(off), ...u16(0)]);
+    return new Blob([...parts, ...cen, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  function xlsxBlob(sheets) {
+    const x = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+    const col = (n) => { let t = ""; n++; while (n) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
+    const sheetXml = (sh) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+      + (sh.widths ? `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "")
+      + `<sheetData>${sh.rows.map((row, r) => `<row r="${r + 1}">${row.map((v, c) => {
+        const ref = col(c) + (r + 1), st = r === 0 ? ' s="1"' : "";
+        if (v === null || v === undefined || v === "") return "";
+        return typeof v === "number" && Number.isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+      }).join("")}</row>`).join("")}</sheetData></worksheet>`;
+    const files = [
+      { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` },
+      { name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+      { name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh, i) => `<sheet name="${x(sh.name.replace(/[\[\]:*?\/\\]/g, " ").slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>` },
+      { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+      { name: "xl/styles.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` }
+    ].concat(sheets.map((sh, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(sh) })));
+    return zipStore(files);
+  }
+  function rankSheets() {
+    const ev = isEv(), K = kindOf(rankBoard);
+    const head = ev ? ["순위", "이름", "게임 수", "1등 횟수", "점수", "응모권"] : ["순위", "이름", "게임 수", "1등 횟수", "총점"];
+    const rk = [head].concat(rankRows.map((p) => [p.no, p.name, p.games, p.wins, Math.round(p.total * 10) / 10].concat(ev ? [Math.round(p.tk * 10) / 10] : [])));
+    const games = (ev ? rankAll : rankGames).slice().sort((a, b) => a.played_on.localeCompare(b.played_on) || String(a.created_at).localeCompare(String(b.created_at)));
+    const gh = (ev ? ["기간"] : []).concat(["날짜", "테이블", "등수", "이름", "자리", "딜러", "리바인", "미션", "뽑기점수", "점수"]).concat(ev ? ["응모권"] : []);
+    const gr = [gh];
+    games.forEach((g) => [...g.holdem_results].sort((a, b) => (a.rank || 99) - (b.rank || 99) || (a.seat || 0) - (b.seat || 0)).forEach((r) => {
+      gr.push((ev ? [evDays(K)[perOf(g.played_on, K) - 1]] : []).concat([g.played_on, g.table_name || "", r.rank || "", r.player, r.seat || "", r.seat === (g.dealer_seat || 4) ? "딜러" : "", r.rebuys || 0, r.mission || "", Number(r.draw) || 0, Number(r.total) || 0]).concat(ev ? [Number(r.tickets) || 0] : []));
+    }));
+    return [
+      { name: ev ? `랭킹 ${evPer === 1 ? "1기간" : "2기간"}` : "랭킹", rows: rk, widths: ev ? [7, 14, 9, 9, 9, 9] : [7, 14, 9, 9, 9] },
+      { name: "게임 기록", rows: gr, widths: (ev ? [14] : []).concat([12, 12, 7, 14, 7, 7, 8, 10, 10, 8]).concat(ev ? [8] : []) }
+    ];
+  }
+  $("rankXlsx").addEventListener("click", () => {
+    if (!rankRows.length && !rankAll.length) { toast("내보낼 기록이 없어요"); return; }
+    const ev = isEv(), K = kindOf(rankBoard);
+    /* 파일 이름은 영어로 (한글 이름은 일부 브라우저에서 'download'로 바뀌어 열리지 않음) */
+    const last = ev ? new Date(+K.month.slice(0, 4), +K.month.slice(5), 0).getDate() : 0;
+    const fname = ev ? `NANADEM_event_${K.month}_${evPer === 1 ? `01-${pad(K.split)}` : `${pad(K.split + 1)}-${last}`}.xlsx` : `NANADEM_rank_${rankY}-${pad(rankM)}.xlsx`;
+    try {
+      const blob = xlsxBlob(rankSheets());
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = fname;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+      toast(/KAKAOTALK/i.test(navigator.userAgent) ? "카톡 안에서는 저장이 안 될 수 있어요. 크롬·사파리로 열어 주세요" : `엑셀 파일을 만들었어요 (${fname})`);
+    } catch (e) { toast("엑셀 파일을 만들지 못했어요"); }
   });
 
   /* ---------- 화면 전환 (#ranking) ---------- */
@@ -4358,7 +4687,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       v: 1, date: gameDate(), table: state.table.trim(), start: state.start, end: state.end,
       clock: { idx: t.idx, running: !!t.running, rem: Math.round(remaining()), len: Math.round(curLen()), dur: n0(t.dur) },
       levels: struct.levels.map((x) => x.brk ? { brk: true, min: n0(x.min) } : Object.assign({ sb: n0(x.sb), bb: n0(x.bb) }, x.rebuy ? { rebuy: true } : {})),
-      dealer: dSeat(),
+      dealer: dSeat(), ante: !!struct.ante, anteOn: antePhase(), sname: STRUCT_INFO[struct.id].name,
       seats: state.seats.map((x, i) => ({ name: x.name.trim(), mission: x.mission.trim(), rank: x.rank, rebuys: x.rebuys || 0, total: score(x, i + 1) }))
     };
   }
@@ -4489,6 +4818,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     wPrevIdx = c.idx; wFirst = false;
     $("w-lv").textContent = cur.brk ? "휴식" : `레벨 ${lvNo}`; $("w-lv").classList.toggle("brk", !!cur.brk);
     $("w-bl").textContent = blindText(cur);
+    setAnte($("w-ante"), !!P.ante, cur, !!P.anteOn);
     setNext($("w-next"), next, c.running && !!next && c.rem <= 30000);
     const ct = $("w-ct");
     ct.textContent = clock(c.rem);
@@ -4496,7 +4826,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     ct.classList.toggle("warn", c.running && c.rem <= 60000);
     if (c.running && c.rem <= 60000 && c.rem > 55000 && wWarned !== c.idx) { wWarned = c.idx; beep(1, 660); }
     $("w-bar").style.width = Math.min(100, Math.max(0, 100 - (c.rem / (c.len || 1)) * 100)) + "%";
-    fitText($("w-bl")); fitText(ct);
+    fitText($("w-bl")); fitText(ct); if (!$("w-ante").hidden) fitText($("w-ante"));
     $("w-dur").innerHTML = `레벨 시간 <b>${fmt(n0(c.dur))}분</b>`;
     const r = L.findIndex((x) => x.rebuy && !x.brk), rb = $("w-rb");
     rb.hidden = r < 0;
@@ -4691,12 +5021,14 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   if (T().idx > last()) T().idx = last();
   if (!state.day) state.day = isoDay(state.start || Date.now());
   if (state.timer.dur == null) state.timer.dur = startMin();
+  autoPickStruct();
+  renderStructPick();
   renderDurSet();
   renderHeader();
   buildSeats();
   refresh();
   renderMissionBtn(); loadBoards();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { loadBoards(); if (!state.start) renderHeader(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { loadBoards(); if (!state.start) { renderHeader(); autoPickStruct(); } } });
   renderSound();
   renderStruct();
   tick();
