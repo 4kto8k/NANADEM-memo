@@ -212,7 +212,7 @@ body.land .mini { display: none; }   /* 가로 전체화면에선 큰 시계가 
 .mseg { display: flex; gap: 6px; }
 .mseg button { flex: 1; font: inherit; font-weight: 800; padding: 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--well); color: var(--chalk); }
 .mseg button.on { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
-.mseg button:disabled:not(.on) { opacity: .45; }
+.mseg button.lock:not(.on) { opacity: .45; }
 .st-top { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .st-info { margin: 0; font-size: 13px; color: var(--muted); }
 .st-info b { color: var(--gold); }
@@ -2006,7 +2006,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   /* ---------- 구조 고르기: 나나덤 랭크전 / 1월 이벤트게임 (게임 중에는 못 바꿈) ---------- */
   function renderStructPick() {
     const locked = !!state.start;
-    const h = STRUCT_IDS.map((id) => `<button type="button" data-st="${id}" class="${id === struct.id ? "on" : ""}" aria-pressed="${id === struct.id}"${locked ? " disabled" : ""}>${esc(STRUCT_INFO[id].name)}</button>`).join("");
+    const h = STRUCT_IDS.map((id) => `<button type="button" data-st="${id}" class="${id === struct.id ? "on" : ""}${locked ? " lock" : ""}" aria-pressed="${id === struct.id}"${locked ? ' aria-disabled="true"' : ""}>${esc(STRUCT_INFO[id].name)}</button>`).join("");
     if ($("stPick").innerHTML !== h) $("stPick").innerHTML = h;
     $("stName").textContent = "· " + STRUCT_INFO[struct.id].name;
     const K = kindOf(curKind());
@@ -2035,18 +2035,39 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
   function readPick() { try { return JSON.parse(localStorage.getItem(PICK_KEY)) || null; } catch (e) { return null; } }
   function writePick(id) { try { localStorage.setItem(PICK_KEY, JSON.stringify({ id, month: monthOf(Date.now()) })); } catch (e) {} }
   function autoPickStruct() {
-    if (state.start) return;
     const m = monthOf(Date.now());
     let pk = readPick();
     if (!pk || pk.month !== m || !STRUCT_INFO[pk.id]) { pk = { id: defaultStructId(m) }; writePick(pk.id); }
+    if (state.start) {
+      const stale = !!state.end || isoDay(state.start) !== isoDay(Date.now()), key = "holdem-pick-nag", today = isoDay(Date.now());
+      let nag = null; try { nag = localStorage.getItem(key); } catch (e) {}
+      if (pk.id !== struct.id && stale && nag !== today + pk.id) {
+        try { localStorage.setItem(key, today + pk.id); } catch (e) {}
+        afterModals(() => askUnlock(pk.id, true));
+      }
+      return;
+    }
     if (switchStruct(pk.id, true)) toast(`이번 달 블라인드 구조: ${STRUCT_INFO[pk.id].name}`);
   }
   $("stPick").addEventListener("click", (e) => {
     const b = e.target.closest("[data-st]"); if (!b) return;
-    if (state.start) { toast("게임 중에는 구조를 바꿀 수 없어요"); return; }
+    if (state.start) { if (b.dataset.st !== struct.id) askUnlock(b.dataset.st); return; }
     writePick(b.dataset.st);
     switchStruct(b.dataset.st);
   });
+  /* 기록표에 게임이 남아 있어 구조를 못 바꿀 때: 이유를 보여 주고 '같은 멤버로 새 게임' 뒤 바로 그 구조로 */
+  function askUnlock(id, auto) {
+    const nm = STRUCT_INFO[id].name;
+    const when = `${dateStr(state.start)} ${hhmm(state.start)}`;
+    const ended = !!state.end, other = isoDay(state.start) !== isoDay(Date.now());
+    openModal({
+      title: auto ? `이번 달 블라인드는 ${esc(nm)}이에요` : "게임이 남아 있어서 구조를 못 바꿔요",
+      body: `<p class="big">기록표에 ${when}에 시작한 게임이 ${ended ? "끝난 채로" : "진행 중으로"} 남아 있어요.</p>
+        <p>블라인드 구조는 새 게임을 준비할 때만 바꿀 수 있어요. 아래 버튼을 누르면 <b>이름·테이블·딜러 자리만 남기고</b> 새 게임을 준비한 뒤 <b>${esc(nm)}</b>으로 바꿔요.${ended || other ? "" : " <b>지금 진행 중인 게임의 타이머·등수는 지워져요.</b>"} 랭킹에 저장하지 않은 결과가 있으면 먼저 물어봐요.</p>`,
+      ok: `새 게임 준비 · ${esc(nm)}`, no: auto ? "나중에" : "닫기",
+      onOk: () => guardUnsaved(() => { keepNewGame(); writePick(id); switchStruct(id); })
+    });
+  }
   $("stRebuyMax").addEventListener("input", (e) => {
     const v = e.target.value.replace(/[^0-9]/g, ""); e.target.value = v;
     struct.rebuyMax = v === "" ? null : +v;
@@ -2525,7 +2546,9 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     save(); toast("초기화했어요");
   }));
   /* 같은 멤버로 새 게임: 이름(과 테이블 이름)만 남기고 미션번호·등수·뽑기·타이머·저장 상태는 새로 */
-  twoTap($("keepBtn"), "같은 멤버로 새 게임", "한 번 더 누르면 새 게임", () => guardUnsaved(() => {
+  twoTap($("keepBtn"), "같은 멤버로 새 게임", "한 번 더 누르면 새 게임", () => guardUnsaved(() => keepNewGame()));
+  /* 같은 멤버로 새 게임: 이름·테이블·딜러 자리만 남기고 새로 */
+  function keepNewGame() {
     const keep = state.seats.map((s) => ({ name: s.name }));
     const table = state.table, dealerSeat = dSeat();
     state = blankState();
@@ -2537,7 +2560,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     state.day = isoDay(Date.now());
     renderHeader(); buildSeats(); refresh(); renderTimer(); renderStruct(); renderStructPick(); autoPickStruct();
     save(); toast("같은 멤버로 새 게임을 준비했어요. 자리를 섞으려면 🎲 자리 랜덤 뽑기");
-  }));
+  }
   twoTap($("structReset"), "기본 구조로", "한 번 더 누르면 되돌려요", () => {
     struct = Object.assign(defaultStruct(struct.id), { sound: struct.sound, sndOff: struct.sndOff }); T().idx = Math.min(T().idx, last());
     if (fresh()) T().levelLen = null;
