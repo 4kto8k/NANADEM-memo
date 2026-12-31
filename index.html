@@ -3253,10 +3253,13 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
     const x = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
     const col = (n) => { let t = ""; n++; while (n) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
     const sheetXml = (sh) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+      + (sh.freeze ? `<sheetViews><sheetView workbookViewId="0"><pane xSplit="${sh.freeze[0]}" ySplit="${sh.freeze[1]}" topLeftCell="${col(sh.freeze[0])}${sh.freeze[1] + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>` : "")
       + (sh.widths ? `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "")
       + `<sheetData>${sh.rows.map((row, r) => `<row r="${r + 1}">${row.map((v, c) => {
-        const ref = col(c) + (r + 1), st = r === 0 ? ' s="1"' : "";
-        if (v === null || v === undefined || v === "") return "";
+        let sv = sh.plain ? 0 : r === 0 ? 1 : 0;
+        if (v && typeof v === "object") { sv = v.s || 0; v = v.v; }
+        const ref = col(c) + (r + 1), st = sv ? ` s="${sv}"` : "";
+        if (v === null || v === undefined || v === "") return st ? `<c r="${ref}"${st}/>` : "";
         return typeof v === "number" && Number.isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
       }).join("")}</row>`).join("")}</sheetData></worksheet>`;
     const files = [
@@ -3264,14 +3267,51 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       { name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
       { name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh, i) => `<sheet name="${x(sh.name.replace(/[\[\]:*?\/\\]/g, " ").slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>` },
       { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
-      { name: "xl/styles.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` }
+      { name: "xl/styles.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1F3A93"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF5B6B9A"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE599"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` }
     ].concat(sheets.map((sh, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(sh) })));
     return zipStore(files);
   }
+  /* 첫 시트 = 운영진 점수표 모양: 위에 날짜·딜러·인원·상금(누적), 아래로 사람마다 그날 점수(뽑기 뺀 점수), 추가(뽑기점수 합), 총점. 총점 순 */
+  function scoreGrid() {
+    const ev = isEv(), K = kindOf(rankBoard), r1 = (v) => Math.round(v * 10) / 10;
+    const keyOf = (n) => normName(n).replace(/\s+/g, "").toLowerCase();
+    const games = rankGames.slice().sort((a, b) => a.played_on.localeCompare(b.played_on) || String(a.created_at).localeCompare(String(b.created_at)));
+    const perDay = {}; games.forEach((g) => { perDay[g.played_on] = (perDay[g.played_on] || 0) + 1; });
+    const seen = {};
+    const label = (g) => {
+      const d = `${+g.played_on.slice(5, 7)}/${+g.played_on.slice(8, 10)}`;
+      if (perDay[g.played_on] < 2) return d;
+      seen[g.played_on] = (seen[g.played_on] || 0) + 1;
+      return `${d} ${g.table_name || ("①②③④⑤⑥⑦⑧⑨".charAt(seen[g.played_on] - 1) || seen[g.played_on])}`;   // 같은 날 여러 판: 테이블 이름 또는 ①②
+    };
+    const heads = games.map(label);
+    const dealerOf = (g) => { const d = g.holdem_results.find((r) => r.seat === (g.dealer_seat || 4)); return d ? normName(d.player) : ""; };
+    const cnt = games.map((g) => g.holdem_results.length - (g.holdem_results.some((r) => r.seat === (g.dealer_seat || 4)) ? 1 : 0));
+    let acc = 0; const prize = cnt.map((n) => (acc += n));
+    const N = games.length, tkHead = ev ? (evPer === 2 ? "응모권(1일~)" : "응모권") : null;
+    const C = (v, st) => ({ v, s: st });
+    const rows = [
+      [C("", 0), C("날짜", 1)].concat(heads.map((h) => C(h, 4)), [C("추가", 3), C("총점", 8)], ev ? [C(tkHead, 8)] : []),
+      [C("", 0), C("딜러", 5)].concat(games.map((g) => C(dealerOf(g), 6)), [C("", 2), C("", 0)]),
+      [C("", 0), C("인원 [인원-딜러=>상금]", 5)].concat(cnt.map((n) => C(n, 6)), [C("", 2), C("", 0)]),
+      [C("순위", 8), C("상금", 5)].concat(prize.map((n) => C(n, 6)), [C("", 2), C("", 0)])
+    ];
+    rankRows.forEach((p) => {
+      const k = keyOf(p.name);
+      let draw = 0;
+      const cells = games.map((g) => {
+        const r = g.holdem_results.find((x) => keyOf(x.player) === k);
+        if (!r) return C("", 7);
+        draw += Number(r.draw) || 0;
+        return C(r1((Number(r.total) || 0) - (Number(r.draw) || 0)), 7);
+      });
+      rows.push([C(p.no, 7), C(p.name, 0)].concat(cells, [C(draw ? r1(draw) : "", 2), C(r1(p.total), 8)], ev ? [C(r1(p.tk), 8)] : []));
+    });
+    const name = ev ? `${+K.month.slice(5)}월 ${evPer === 1 ? `1~${K.split}일` : `${K.split + 1}일~`}` : `${rankM}월`;
+    return { name, rows, plain: true, freeze: [2, 4], widths: [6, 16].concat(heads.map((h) => Math.max(7, h.length + 2)), [7, 8], ev ? [12] : []) };
+  }
   function rankSheets() {
     const ev = isEv(), K = kindOf(rankBoard);
-    const head = ev ? ["순위", "이름", "게임 수", "1등 횟수", "점수", "응모권"] : ["순위", "이름", "게임 수", "1등 횟수", "총점"];
-    const rk = [head].concat(rankRows.map((p) => [p.no, p.name, p.games, p.wins, Math.round(p.total * 10) / 10].concat(ev ? [Math.round(p.tk * 10) / 10] : [])));
     const games = (ev ? rankAll : rankGames).slice().sort((a, b) => a.played_on.localeCompare(b.played_on) || String(a.created_at).localeCompare(String(b.created_at)));
     const gh = (ev ? ["기간"] : []).concat(["날짜", "테이블", "등수", "이름", "자리", "딜러", "리바인", "미션", "뽑기점수", "점수"]).concat(ev ? ["응모권"] : []);
     const gr = [gh];
@@ -3279,7 +3319,7 @@ h3.sub { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--muted)
       gr.push((ev ? [evDays(K)[perOf(g.played_on, K) - 1]] : []).concat([g.played_on, g.table_name || "", r.rank || "", r.player, r.seat || "", r.seat === (g.dealer_seat || 4) ? "딜러" : "", r.rebuys || 0, r.mission || "", Number(r.draw) || 0, Number(r.total) || 0]).concat(ev ? [Number(r.tickets) || 0] : []));
     }));
     return [
-      { name: ev ? `랭킹 ${evPer === 1 ? "1기간" : "2기간"}` : "랭킹", rows: rk, widths: ev ? [7, 14, 9, 9, 9, 9] : [7, 14, 9, 9, 9] },
+      scoreGrid(),
       { name: "게임 기록", rows: gr, widths: (ev ? [14] : []).concat([12, 12, 7, 14, 7, 7, 8, 10, 10, 8]).concat(ev ? [8] : []) }
     ];
   }
